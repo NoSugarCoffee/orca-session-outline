@@ -167,7 +167,8 @@ test('opening a local file requires its turn receipt and resolves inside the wor
   const choice = { ...session.id, turnId: selected.turns[0].id, path: 'guide.md' };
   const opened = await host.call('openFile', choice);
   assert.equal(opened.opened, true);
-  assert.equal((await stat(opened.path)).ino, (await stat(file)).ino);
+  assert.equal(opened.path, 'guide.md');
+  assert.equal((await stat(join(host.workspace.path, opened.path))).ino, (await stat(file)).ino);
   await assert.rejects(host.call('openFile', { ...choice, turnId: 'another-turn' }), /not an artifact/);
   await writeFile(join(host.other.path, 'notes.md'), '# Other');
   await assert.rejects(host.call('openFile', { ...choice, path: '../other/notes.md' }), /unavailable/);
