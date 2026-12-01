@@ -28,7 +28,7 @@ Tracking continues with the sidebar closed. When Orca restarts, the worker catch
 
 Select **Follow current tab** beside the session picker. As you switch between local Codex and Claude Code tabs or terminal panes, the panel shows the matching conversation. Viewing a session this way previews its transcript while the panel is open. Select **Track session** to keep that session updated in the background.
 
-If Orca cannot identify the current session, the panel shows the picker. Choosing a session pins it and turns following off. Turning following off yourself restores your last manual selection.
+Follow mode reads the local desktop’s saved tab layout and session identities. It has been tested with Orca 1.4.283 on macOS. On Windows, remote workspaces, or desktop versions with an unrecognized layout, the panel shows the picker. Choosing a session pins it and turns following off. Turning following off yourself restores your last manual selection.
 
 ## Read the graph
 
@@ -51,4 +51,4 @@ The trusted worker reads local provider files and stores tracking state locally.
 
 ## Test
 
-Use Node.js 22 or newer and run `npm test`. Run `node scripts/evaluate.mjs` to score branch starts against the synthetic Codex and Claude Code examples. To score a local model, set `OUTLINE_MODEL_ENDPOINT` and `OUTLINE_MODEL` for that command.
+Use Node.js 22.13 or newer and run `npm test`. Run `node scripts/evaluate.mjs` to score branch starts against the synthetic Codex and Claude Code examples. To score a local model, set `OUTLINE_MODEL_ENDPOINT` and `OUTLINE_MODEL` for that command.
