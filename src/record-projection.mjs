@@ -1,3 +1,8 @@
+import { completedReviewArtifacts } from './artifacts.mjs';
+
+// An in-memory record produced only after verifying a native command completion.
+export const verifiedReview = Symbol('verified review');
+
 // Preserve record positions for older Codex turns whose IDs are their offsets in the record stream.
 export function projectRecord(provider, row, calls) {
   if (!row || typeof row !== 'object') return null;
@@ -22,6 +27,10 @@ export function projectRecord(provider, row, calls) {
   }
   if (row.type === 'turn_context') return { type: row.type, payload: { turn_id: p.turn_id } };
   if (row.type === 'event_msg') {
+    if (p.type === 'item_completed' && p.turn_id) {
+      const artifacts = completedReviewArtifacts(p.item);
+      return artifacts.length ? { type: row.type, payload: { type: verifiedReview, turn_id: p.turn_id, artifacts } } : null;
+    }
     if (!['task_started', 'user_message', 'task_complete', 'patch_apply_end'].includes(p.type)) return null;
     if (p.type === 'patch_apply_end') {
       const changes = Object.fromEntries(Object.entries(p.changes || {}).map(([path, change]) =>
