@@ -1,0 +1,25 @@
+tests/transcript.test.mjs
+  s_de205d0fc2d274::t_c15ec3e56360db 41-49
+src/transcript.mjs
+  s_de205d0fc2d274::t_e008ad281cc3e1 53,58-63,66,74
+panel/outline.js
+  s_de205d0fc2d274::t_baae25edf10008 69-71
+tests/tracking.test.mjs
+  s_de205d0fc2d274::t_6cfa2778053f06 210-243
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "665fd1252146032c1b27f4fc6020f772e363d940",
+  "prompts": {},
+  "sessions": {
+    "s_de205d0fc2d274": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a230cc-c691-7c03-9710-2abac4bf2c16",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
