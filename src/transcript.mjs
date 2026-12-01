@@ -1,4 +1,5 @@
-import { contentText, jsonValue, patchChanges, toolArtifacts } from './artifacts.mjs';
+import { verifiedReview } from './record-projection.mjs';
+import { completedReviewArtifacts, contentText, jsonValue, patchChanges, toolArtifacts } from './artifacts.mjs';
 
 const excerptLimit = 1800;
 
@@ -88,7 +89,11 @@ function readCodex(records, expectedSessionId) {
     }
     if (row.type === 'event_msg') {
       const target = p.turn_id ? turns.get(p.turn_id) : current;
-      if (p.type === 'user_message' && typeof p.message === 'string') {
+      if (p.type === verifiedReview && target) {
+        addArtifacts(target, p.artifacts);
+      } else if (p.type === 'item_completed' && p.turn_id && target) {
+        addArtifacts(target, completedReviewArtifacts(p.item));
+      } else if (p.type === 'user_message' && typeof p.message === 'string') {
         acceptPrompt(p.turn_id || contextId, visiblePrompt(p.message), row.timestamp, 'event', position);
       } else if (p.type === 'task_complete' && target) {
         target.complete = true;

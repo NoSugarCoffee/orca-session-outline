@@ -78,8 +78,18 @@ function receiptBody(raw) {
   return succeeded(value) ? value : null;
 }
 
+function afterLiteralBodyFile(command) {
+  const opening = /^cat[ \t]+>[ \t]*[\w./-]+[ \t]+<<[ \t]*(['"])([A-Za-z_][A-Za-z0-9_]*)\1[ \t]*\n/.exec(command);
+  if (!opening) return command;
+  // Shell treats the first delimiter on a line of its own as the end of the literal body.
+  const delimiter = '\n' + opening[2] + '\n';
+  const end = command.indexOf(delimiter, opening[0].length - 1);
+  return end < 0 ? '' : command.slice(end + delimiter.length).trim();
+}
+
 function shellArtifact(command, raw, structured, trustedResult) {
   if (typeof command !== 'string') return [];
+  command = afterLiteralBodyFile(command);
   if (/[;&|`$<>\n\\]/.test(command) || /(?:^|\s)(?:--dry-run|--web|-w|--help|-h)(?:\s|$)/.test(command)) return [];
   const isPr = /^\s*gh\s+pr\s+create(?:\s|$)/.test(command);
   const isMr = /^\s*glab\s+mr\s+create(?:\s|$)/.test(command);
@@ -96,6 +106,16 @@ function shellArtifact(command, raw, structured, trustedResult) {
   const urls = [...new Set(output.split(/\r?\n/).map(line => line.trim()).filter(line => webTarget(line)))];
   if (urls.length !== 1) return [];
   return remoteArtifact(isPr ? 'pull-request' : 'merge-request', 'created', urls[0]);
+}
+
+export function completedReviewArtifacts(item) {
+  if (item?.type !== 'CommandExecution' || item.status !== 'completed' || item.exit_code !== 0 ||
+      typeof item.aggregated_output !== 'string') return [];
+  const argv = item.command;
+  if (!Array.isArray(argv) || argv.length !== 3 || typeof argv[0] !== 'string' ||
+      !['sh', 'bash', 'zsh'].includes(basename(argv[0])) || !['-c', '-lc'].includes(argv[1])) return [];
+  return shellArtifact(argv[2], { output: item.aggregated_output, exit_code: item.exit_code })
+    .filter(artifact => artifact.kind === 'pull-request' || artifact.kind === 'merge-request');
 }
 
 function patchedDocs(input, raw) {

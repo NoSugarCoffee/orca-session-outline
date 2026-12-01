@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseTranscript } from '../src/transcript.mjs';
+import { projectRecord } from '../src/record-projection.mjs';
 
 const cwd = '/work/sandbox';
 const url = 'https://github.com/example/sandbox/pull/9';
@@ -142,4 +143,58 @@ test('Claude fork and compaction skip other sessions, sidechains, compact summar
   ];
   const result = parseTranscript('claude', records, 'claude-demo');
   assert.deepEqual(result.turns.map(t => t.prompt), ['Continue this task in the fork']);
+});
+
+const releaseBranch = 'https://github.com/example/sandbox/pull/10';
+function publishScript(number) {
+  return [
+    "cat > release.md <<'BODY'",
+    'Document the example. A URL in this body is not a creation receipt.',
+    url, 'BODY',
+    "gh pr create --draft --title 'Release " + number + "' --body-file release.md"
+  ].join('\n');
+}
+
+function completedCommand(turnId, script, output, extra = {}) {
+  return event('item_completed', { turn_id: turnId, item: {
+    type: 'CommandExecution', command: ['/bin/zsh', '-lc', script],
+    source: 'unified_exec_startup', status: 'completed', exit_code: 0,
+    aggregated_output: output, ...extra
+  } });
+}
+
+test('Codex indexes delayed shell completions under the publishing turn and deduplicates each PR', () => {
+  const receiptText = url + '\nhint: You can check the PR later.';
+  const receipt1 = completedCommand('publish', publishScript(9), receiptText);
+  const records = [meta, event('task_started', {turn_id: 'publish'}), user('Publish both changes'),
+    call('shell', 'exec_command', {cmd:'gh pr create'}), result('shell', {exit_code:0, output:url}),
+    event('task_started', {turn_id:'followup'}), user('Review progress'),
+    receipt1, receipt1, completedCommand('publish', publishScript(10), releaseBranch),
+    completedCommand('unknown', publishScript(11), 'https://github.com/example/sandbox/pull/11'),
+    completedCommand('followup', publishScript(9), url, {exit_code: 1, status:'failed'}),
+    completedCommand('followup', 'gh pr view 9', url),
+    completedCommand('followup', publishScript(9) + '\necho ' + url, url),
+    completedCommand('followup', "cat > release.md <<'BODY'\ngh pr create\nBODY", url)];
+  const expected = [[url, releaseBranch], []];
+  const outlines = [records, records.map(row => projectRecord('codex', row))];
+  for (const rows of outlines) {
+    assert.deepEqual(parseTranscript('codex', rows).turns.map(t => t.artifacts.map(a => a.url)), expected);
+  }
+});
+
+test('Claude Code pairs a prepared PR body with the successful Bash result on its source turn', () => {
+  const records = [
+    claude('publish', null, 'user', 'Publish both changes'),
+    claude('a', 'publish', 'assistant', [
+      tool('first', 'Bash', {command:publishScript(9)}),
+      tool('second', 'Bash', {command:publishScript(10)})
+    ]),
+    claude('result', 'a', 'user', [receipt('first', url), receipt('second', releaseBranch)]),
+    claude('check', 'result', 'user', 'Check the links'),
+    claude('b', 'check', 'assistant', [tool('lookup', 'Bash', {command:'gh pr view 9'}),
+      tool('failed', 'Bash', {command:publishScript(9)})]),
+    claude('done', 'b', 'user', [receipt('lookup', url), receipt('failed', url, true)])
+  ];
+  assert.deepEqual(parseTranscript('claude', records).turns.map(t => [t.id, t.artifacts.map(a => a.url)]),
+    [['publish', [url, releaseBranch]], ['check', []]]);
 });
