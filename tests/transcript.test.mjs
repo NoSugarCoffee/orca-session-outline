@@ -198,3 +198,41 @@ test('Claude Code pairs a prepared PR body with the successful Bash result on it
   assert.deepEqual(parseTranscript('claude', records).turns.map(t => [t.id, t.artifacts.map(a => a.url)]),
     [['publish', [url, releaseBranch]], ['check', []]]);
 });
+
+test('a fail-fast PR publication credits its first result even when later checks print other links', () => {
+  const script = ['set -e', publishScript(9), 'npm test > test.txt', 'tail -9 test.txt', 'node check.cjs'].join('\n');
+  const output = [url, 'hint: check the pull request later', 'Tests passed', releaseBranch].join('\n');
+  const records = [meta, event('task_started', { turn_id: 'publish' }), user('Open a pull request'),
+    completedCommand('publish', script, output)];
+  for (const rows of [records, records.map(row => projectRecord('codex', row))]) {
+    assert.deepEqual(parseTranscript('codex', rows).turns[0].artifacts.map(a => a.url), [url]);
+  }
+
+  const claudeRecords = [
+    claude('publish', null, 'user', 'Open a pull request'),
+    claude('a', 'publish', 'assistant', [tool('open', 'Bash', { command: script })]),
+    claude('result', 'a', 'user', [receipt('open', output)]),
+  ];
+  assert.deepEqual(parseTranscript('claude', claudeRecords).turns[0].artifacts.map(a => a.url), [url]);
+});
+
+test('a URL from a later check cannot turn a lookup, simulation or redirected create into a PR', () => {
+  const tail = '\necho ' + url;
+  const skipped = ['gh pr view', 'gh pr create --help', 'gh pr create --dry-run=true',
+    'gh pr create --web=true', "gh pr create '--help=true'", 'gh pr create > receipt',
+    'gh pr create || true', 'if false; then gh pr create; fi', 'gh pr create --template example',
+    "gh pr create --title 'unfinished", 'gh pr create --body example # skipped'];
+  for (const line of skipped) {
+    const { turns } = readCodex(event('task_started', { turn_id: 'test' }), user('Check the work'),
+      completedCommand('test', 'set -e\n' + line + tail, url));
+    assert.deepEqual(turns[0].artifacts, [], line);
+  }
+  for (const [script, output] of [
+    ['gh pr create' + tail, url],
+    ['set -e\ngh pr create' + tail, 'Checking earlier links\n' + url],
+  ]) {
+    const { turns } = readCodex(event('task_started', { turn_id: 'test' }), user('Check the work'),
+      completedCommand('test', script, output));
+    assert.deepEqual(turns[0].artifacts, []);
+  }
+});
