@@ -24,6 +24,12 @@ Orca displays the plugin’s requested access and an approval command bound to t
 
 Tracking continues with the sidebar closed. When Orca restarts, the worker catches up with saved sessions. **Stop tracking** ends updates for the selected session.
 
+## Follow the current tab
+
+Select **Follow current tab** beside the session picker. As you switch between local Codex and Claude Code tabs or terminal panes, the panel shows the matching conversation. Viewing a session this way previews its transcript while the panel is open. Select **Track session** to keep that session updated in the background.
+
+If Orca cannot identify the current session, the panel shows the picker. Choosing a session pins it and turns following off. Turning following off yourself restores your last manual selection.
+
 ## Read the graph
 
 The first prompt sets the main goal. A side discussion gets its own lane. A parked lane ends with a filled dot. Returning to the main task changes the focus. A joining line means the conversation explicitly brought a result back. Select **Mainline only** to hide detours, or expand a turn to see the source prompt.

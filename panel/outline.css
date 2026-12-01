@@ -20,6 +20,8 @@ h1 { font-size: 15px; margin: 0; }
 h2 { font-size: 18px; line-height: 1.35; margin: 18px 0; overflow-wrap: anywhere; }
 label, .meta, #notice { color: var(--muted); }
 label { display: block; margin-bottom: 3px; }
+.session-labels { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+#follow-tab { vertical-align: middle; margin: 0 2px 2px 0; accent-color: var(--green); }
 #tracking { color: var(--green); font-size: 12px; }
 select, button, .asset { font: inherit; color: inherit; }
 select, button { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }

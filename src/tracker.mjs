@@ -150,7 +150,7 @@ export class Tracker {
     }
   }
 
-  async start(workspace, candidate) {
+  async start(workspace, candidate, { pin = true } = {}) {
     if (!validIdentity(candidate)) throw new Error('Invalid session ID.');
     const key = keyOf(candidate);
     const previous = this.tasks.get(key);
@@ -163,7 +163,8 @@ export class Tracker {
     await this.refresh(task);
     this.tasks.set(key, task);
     try {
-      await this.select(workspace.id, candidate);
+      if (pin) await this.select(workspace.id, candidate);
+      else await this.save();
     } catch (error) {
       if (previous) this.tasks.set(key, previous);
       else this.tasks.delete(key);
@@ -217,11 +218,20 @@ export class Tracker {
 
   async refresh(task) {
     const key = keyOf(task);
+    const update = await this.readChanges(task, this.memory.get(key));
+    if (!update) return;
+    if (update.snapshot) {
+      await replaceJson(this.snapshotPath(task), update.snapshot);
+      this.changed(task, update.snapshot);
+    }
+    this.memory.set(key, update.memory);
+  }
+
+  async readChanges(task, prior) {
     const handle = await open(task.file, constants.O_RDONLY | (constants.O_NOFOLLOW || 0));
     try {
       const stat = await handle.stat();
       const signature = [stat.dev, stat.ino, stat.size, stat.mtimeMs].join(':');
-      const prior = this.memory.get(key);
       if (prior?.signature === signature) return;
       const inode = stat.dev + ':' + stat.ino;
       const append = prior && prior.inode === inode && prior.cursor < stat.size &&
@@ -234,6 +244,7 @@ export class Tracker {
       const { records, cache, cursor } = await readRecords(handle, append ? prior.cursor : 0, stat.size, task.provider, calls);
       const memory = { records: append ? prior.records.concat(cache) : cache, inode, cursor, signature, calls,
         suffix: await suffix(handle, cursor), revision: prior?.revision };
+      let snapshot;
       if (!append || records.some(Boolean)) {
         const all = [];
         if (append) {
@@ -245,12 +256,10 @@ export class Tracker {
         if (result.sessionId !== task.sessionId) throw new Error('Transcript no longer matches the session.');
         memory.revision = revisionOf(result.turns);
         if (memory.revision !== prior?.revision) {
-          const snapshot = { cursor, revision: memory.revision, turns: result.turns };
-          await replaceJson(this.snapshotPath(task), snapshot);
-          this.changed(task, snapshot);
+          snapshot = { cursor, revision: memory.revision, turns: result.turns };
         }
       }
-      this.memory.set(key, memory);
+      return { memory, snapshot };
     } finally {
       await handle.close();
     }
