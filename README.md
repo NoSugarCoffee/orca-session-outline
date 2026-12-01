@@ -6,12 +6,12 @@ See the main goal, side discussions and outputs of a local Codex or Claude Code 
 
 [Five-second walkthrough of the mainline filter and nested branches](docs/walkthrough.mp4)
 
-## Install the preview
+## Install
 
-With Orca desktop 1.4.283 or newer, install the graph preview from its review branch:
+Run this command with Orca desktop 1.4.283 or newer.
 
 ```sh
-orca plugin install NoSugarCoffee/orca-session-outline --ref feat/topic-branches
+orca plugin install NoSugarCoffee/orca-session-outline
 ```
 
 Orca displays the plugin’s requested access and an approval command bound to this version. After installation, open **Session Outline** in the sidebar.
