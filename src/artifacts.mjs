@@ -87,10 +87,20 @@ function afterLiteralBodyFile(command) {
   return end < 0 ? '' : command.slice(end + delimiter.length).trim();
 }
 
+const shellWord = /(?:[\w./:@%=-]+|'[^']*'|"[^"\\$`]*")/;
+const prValueFlag = /(?:--(?:base|head|title|body|body-file|repo)|-[BHRtFb])/;
+const prArgument = '(?:--draft|' + prValueFlag.source + '[ \t]+' + shellWord.source + ')';
+const publishPr = new RegExp('^gh[ \t]+pr[ \t]+create(?:[ \t]+' + prArgument + ')*[ \t]*$');
+
 function shellArtifact(command, raw, structured, trustedResult) {
   if (typeof command !== 'string') return [];
-  command = afterLiteralBodyFile(command);
-  if (/[;&|`$<>\n\\]/.test(command) || /(?:^|\s)(?:--dry-run|--web|-w|--help|-h)(?:\s|$)/.test(command)) return [];
+  const failFast = command.startsWith('set -e\n');
+  command = afterLiteralBodyFile(failFast ? command.slice('set -e\n'.length) : command);
+  if (failFast) {
+    // The create must succeed before later commands can print their own links.
+    command = command.split('\n', 1)[0];
+    if (!publishPr.test(command)) return [];
+  } else if (/[;&|`$<>\n\\]/.test(command) || /(?:^|\s)(?:--dry-run|--web|-w|--help|-h)(?:\s|$)/.test(command)) return [];
   const isPr = /^\s*gh\s+pr\s+create(?:\s|$)/.test(command);
   const isMr = /^\s*glab\s+mr\s+create(?:\s|$)/.test(command);
   const docCmd = /^\s*lark-cli\s+docs\s+\+(create|update)(?:\s|$)/.exec(command);
@@ -98,6 +108,7 @@ function shellArtifact(command, raw, structured, trustedResult) {
   const output = String(structured?.stdout ?? raw.output ?? raw);
   const exit = raw.exit_code ?? raw.metadata?.exit_code ?? /^Process exited with code (\d+)\b/m.exec(output)?.[1];
   if (!(exit != null && Number(exit) === 0) && !(trustedResult && exit == null)) return [];
+  if (failFast) return remoteArtifact('pull-request', 'created', output.split(/\r?\n/, 1)[0].trim());
   if (docCmd) {
     const result = receiptBody(output.replace(/^[\s\S]*?^Output:\s*/m, ''));
     const target = structuredTarget(result);
