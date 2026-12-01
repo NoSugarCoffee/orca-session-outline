@@ -1,0 +1,39 @@
+panel/outline.js
+  s_de205d0fc2d274::t_2eded6b6db9c5b 4,12-13,60,205,222,226-231,233-238,246,250,256,263-276,280,285,292,310-311,313-325
+  s_de205d0fc2d274::t_92f58707af6f62 312
+src/worker.mjs
+  s_de205d0fc2d274::t_03c43bfb192626 136,157-158,201-204,223,241
+  s_de205d0fc2d274::t_1c3f2dd8a356e3 133,155-156,230
+  s_de205d0fc2d274::t_cb4d28592def6d 8,12,175-178,180,186-191,218,261-262,311
+  s_de205d0fc2d274::t_fbd4ca1eb937a8 9,78-79,109-113,123,127,150-154,159-174,179,181-185,193-195,197,199,205-215,217,221,228-229,231-233,239-240,251-252,258-259,267,274,283
+panel/outline.css
+  s_de205d0fc2d274::t_2eded6b6db9c5b 23-24
+README.md
+  s_de205d0fc2d274::t_92f58707af6f62 27-32
+tests/tracking.test.mjs
+  s_de205d0fc2d274::t_7efb751f1b822e 308-321,327-329,336
+  s_de205d0fc2d274::t_a5af0c118f1d27 25,44,78,300-307,322-326,330-335,337-354,358-381
+  s_de205d0fc2d274::t_03c43bfb192626 355-357
+src/tracker.mjs
+  s_de205d0fc2d274::t_a6b2cd742a7e34 153,166-167,221-230,247,259,262
+panel/index.html
+  s_de205d0fc2d274::t_2eded6b6db9c5b 13-16
+src/focus.mjs
+  s_de205d0fc2d274::t_a2de637e64e340 1-132
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "66bd26aa3c7fb56541ee63a61384fa4e86f667e6",
+  "prompts": {},
+  "sessions": {
+    "s_de205d0fc2d274": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a230cc-c691-7c03-9710-2abac4bf2c16",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
