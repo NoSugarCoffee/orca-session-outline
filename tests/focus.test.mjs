@@ -7,6 +7,9 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { readFocusedSession } from '../src/focus.mjs';
 
+// These fixtures reproduce Electron’s POSIX SingletonLock symlink. Windows uses the session picker.
+const desktopTest = process.platform === 'win32' ? test.skip : test;
+
 async function fixture(t) {
   const root = await mkdtemp(join(tmpdir(), 'outline-focus-'));
   const profile = join(root, 'profiles', 'desktop');
@@ -101,7 +104,7 @@ async function fixture(t) {
   return { activate, split, run, panes, part, agents, wt, chats, workspace };
 }
 
-test('follows the exact active group and split leaf and rejects a stale runtime pane', async (t) => {
+desktopTest('follows the exact active group and split leaf and rejects a stale runtime pane', async (t) => {
   const f = await fixture(t);
   const expected = (i) => ({ provider: f.agents[i].agent, sessionId: f.agents[i].sessionId });
   assert.deepEqual(await f.run(), expected(0));
@@ -128,7 +131,7 @@ test('follows the exact active group and split leaf and rejects a stale runtime 
   );
 });
 
-test('falls back for a different desktop, workspace, ambiguous agent or missing active leaf', async (t) => {
+desktopTest('falls back for a different desktop, workspace, ambiguous agent or missing active leaf', async (t) => {
   const f = await fixture(t);
   assert.equal(await f.run({ ownerPid: process.pid + 100 }), null);
   f.workspace.id = 'identity:wt2:local:different';
@@ -142,7 +145,7 @@ test('falls back for a different desktop, workspace, ambiguous agent or missing 
 });
 
 for (const provider of ['codex', 'claude']) {
-  test('reads the proven ' + provider + ' handle of the active native tab', async (t) => {
+  desktopTest('reads the proven ' + provider + ' handle of the active native tab', async (t) => {
     const f = await fixture(t);
     f.activate('chat');
     const id = randomUUID();
