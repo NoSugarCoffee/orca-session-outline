@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { realpath, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { inside, keyOf, providerRoots, SourceIndex, validIdentity } from './sources.mjs';
 import { Tracker, readJson, replaceJson } from './tracker.mjs';
 import { OutlineAnalysis, graphPage } from './analysis.mjs';
@@ -217,7 +217,7 @@ export async function createWorker(orca, options = {}) {
         if (!file || !inside(root, file) || !(await stat(file)).isFile()) {
           throw new Error('This file is unavailable in the current workspace.');
         }
-        return orca.host.call('editor.open', { workspaceId: workspace.id, path: file });
+        return orca.host.call('editor.open', { workspaceId: workspace.id, path: relative(root, file) });
       }
     }
     return model(scope);
