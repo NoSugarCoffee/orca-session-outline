@@ -1,0 +1,8 @@
+[
+  {"id":"guide","prompt":"Publish a field guide for receipt repairs.","complete":true,"artifacts":[{"kind":"document","action":"created","title":"Field guide","path":"docs/field-guide.md"}]},
+  {"id":"repair","prompt":"Side question: how do we detect a lost receipt?","complete":true,"artifacts":[]},
+  {"id":"alerts","prompt":"By the way, can the alerts be muted?","complete":true,"artifacts":[]},
+  {"id":"park","prompt":"Park that for later.","complete":true,"artifacts":[]},
+  {"id":"change","prompt":"Fix the receipt retry.","complete":true,"artifacts":[{"kind":"pull-request","action":"created","title":"Retry lost receipts","url":"https://example.org/field-guide/pull/4"}]},
+  {"id":"join","prompt":"Fold that fix into the main guide.","complete":true,"artifacts":[]}
+]

@@ -72,21 +72,92 @@ function source(turn, index, expanded) {
   return detail;
 }
 
+const mainOnly = document.querySelector('#main-only');
+const showDeep = document.querySelector('#show-deep');
+const rails = document.querySelector('#rails');
+let drawn = [];
+const laneColors = ['var(--green)', 'var(--amber)', 'var(--violet)', 'var(--blue)'];
+
+function railShape(tag, attributes) {
+  const shape = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [key, value] of Object.entries(attributes)) shape.setAttribute(key, value);
+  return shape;
+}
+
+function drawRails() {
+  const top = timeline.getBoundingClientRect().top;
+  const points = new Map();
+  const paths = [];
+  const dots = [];
+  const maxLane = drawn.reduce((max, entry) => Math.max(max, entry.item.lane), 0);
+  const width = rails.clientWidth || 52;
+  const step = Math.min(17, (width - 12) / Math.max(1, maxLane));
+  for (const {item, row} of drawn) {
+    const x = 6 + item.lane * step;
+    const y = row.getBoundingClientRect().top - top + 9;
+    for (const id of item.parents) {
+      const parent = points.get(id);
+      if (!parent) continue;
+      const dx = x - parent.x;
+      let path = 'M' + parent.x + ' ' + parent.y;
+      if (dx > 0) path += ' l' + dx + ' ' + dx;
+      if (dx < 0) path += ' V' + (y + dx);
+      path += ' L' + x + ' ' + y;
+      paths.push(railShape('path', {d:path, fill:'none', stroke:laneColors[Math.max(item.lane,parent.lane) % laneColors.length], 'stroke-width':2}));
+    }
+    const color = laneColors[item.lane % laneColors.length];
+    dots.push(railShape('circle', {cx:x, cy:y, r:3.5, stroke:color, 'stroke-width':2, fill:item.kind === 'park' ? color : 'var(--bg)'}));
+    points.set(item.id,{x,y,lane:item.lane});
+  }
+  rails.replaceChildren(...paths, ...dots);
+}
+
+const kindLabels = {goal:'Started', branch:'Side topic', park:'Parked', return:'Back to main task', merge:'Rejoined', decision:'Decision', artifact:'Output'};
+
 function renderTimeline(selected, expanded) {
   const turns = selected.turns || [];
-  document.querySelector('#goal').textContent = turns[0]?.prompt?.split('\n')[0]?.slice(0, 180) || 'Waiting for the first prompt';
-  const nodes = [];
-  turns.forEach((turn, index) => {
-    const artifacts = turn.artifacts || [];
-    if (index && !artifacts.length) return;
+  const graph = selected.graph;
+  const turnIndex = new Map(turns.map((t,index) => [t.id, {turn:t,index}]));
+  document.querySelector('#goal').textContent = graph?.goal || turns[0]?.prompt?.split('\n')[0]?.slice(0,180) || 'Waiting for the first prompt';
+  const through = turnIndex.get(selected.analyzedThroughTurn);
+  const pending = through ? 'Checked through turn ' + (through.index + 1) + '. Checking newer turns…' : 'Checking for topic changes…';
+  const analysisText = {pending, unavailable:'Local analysis is unavailable. Showing the latest outline.'};
+  document.querySelector('#analysis').textContent = analysisText[selected.analysisStatus] || '';
+  const milestones = graph?.milestones || [];
+  const hasBranches = milestones.some(m => m.lane > 0);
+  document.querySelector('#main-filter').hidden = !hasBranches;
+  document.querySelector('#deep-filter').hidden = mainOnly.checked || !milestones.some(m => m.lane > 2);
+  drawn = [];
+  for (const item of milestones) {
+    if (mainOnly.checked && item.lane || !showDeep.checked && item.lane > 2) continue;
+    const evidence = turnIndex.get(item.turnRefs[0]);
+    if (!evidence) continue;
+    const {turn, index} = evidence;
     const row = document.createElement('li');
-    row.append(element('div', [localTime(turn.time), index === 0 ? 'Goal' : 'Output'].filter(Boolean).join(' · '), 'meta'));
-    for (const artifact of artifacts) row.append(artifactControl(artifact, turn.id, selected));
-    row.append(source(turn, index, expanded));
-    nodes.push(row);
-  });
-  timeline.replaceChildren(...nodes);
+    row.style.setProperty('--lane-color', laneColors[item.lane % laneColors.length]);
+    row.append(element('div',[localTime(turn.time), (item.kind === 'return' && item.lane > 0 ? 'Back to parent topic' : kindLabels[item.kind]) || item.kind].filter(Boolean).join(' · '),'meta'));
+    if (item.kind !== 'goal' && (item.kind !== 'artifact' || !item.artifactRefs.length)) row.append(element('p',item.title,'event-title'));
+    for (const ref of item.artifactRefs) {
+      const artifact = turnIndex.get(ref.turnId)?.turn.artifacts?.[ref.index];
+      if (artifact) row.append(artifactControl(artifact,ref.turnId,selected));
+    }
+    row.append(source(turn,index,expanded));
+    drawn.push({item,row});
+  }
+  timeline.replaceChildren(...drawn.map(entry => entry.row));
+  const maxLane = drawn.reduce((max, entry) => Math.max(max, entry.item.lane), 0);
+  timeline.style.setProperty('--graph-gutter', Math.min(56, 18 + 17 * maxLane) + 'px');
+  drawRails();
 }
+
+function changeFilter() {
+  if (!view?.selected) return;
+  const expanded = new Set([...timeline.querySelectorAll('details[open]')].map(item => item.dataset.turn));
+  renderTimeline(view.selected, expanded);
+}
+mainOnly.addEventListener('change', changeFilter);
+showDeep.addEventListener('change', changeFilter);
+new ResizeObserver(drawRails).observe(timeline);
 
 function render(next) {
   const stamp = JSON.stringify(next);
@@ -116,22 +187,31 @@ function render(next) {
 
 async function completeView(next, request) {
   const selected = next.selected;
+  if (!selected) return next;
   const previous = view?.selected;
-  if (selected?.revision && previous?.revision === selected.revision && sessionKey(previous) === sessionKey(selected)) {
-    selected.turns = previous.turns;
-    return next;
-  }
-  let offset = selected?.nextOffset;
-  while (offset != null && request === version) {
-    const page = await host.plugin.request('outline.page', {
-      provider: selected.provider, sessionId: selected.sessionId, revision: selected.revision, offset
-    });
-    if (page.revision !== selected.revision || (page.nextOffset != null && page.nextOffset <= offset)) {
-      throw new Error('The outline changed. Refreshing…');
+  const same = previous && sessionKey(previous) === sessionKey(selected);
+  async function hydrate(target, prior, field, method) {
+    if (!target) return;
+    if (target.revision && same && target.revision === prior?.revision) {
+      target[field] = prior[field];
+      return;
     }
-    selected.turns.push(...page.turns);
-    offset = page.nextOffset;
+    let offset = target.nextOffset;
+    while (offset != null && request === version) {
+      const page = await host.plugin.request(method, {
+        provider: selected.provider, sessionId: selected.sessionId, revision: target.revision, offset
+      });
+      if (page.revision !== target.revision || (page.nextOffset != null && page.nextOffset <= offset)) {
+        throw new Error('The outline changed. Refreshing…');
+      }
+      target[field].push(...page[field]);
+      offset = page.nextOffset;
+    }
   }
+  await Promise.all([
+    hydrate(selected, previous, 'turns', 'outline.page'),
+    hydrate(selected.graph, previous?.graph, 'milestones', 'outline.graphPage')
+  ]);
   return next;
 }
 

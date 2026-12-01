@@ -6,7 +6,7 @@ import { keyOf, validIdentity, verifySource } from './sources.mjs';
 import { parseTranscript } from './transcript.mjs';
 import { projectRecord } from './record-projection.mjs';
 
-async function readJson(file, fallback) {
+export async function readJson(file, fallback) {
   try {
     return JSON.parse(await readFile(file, 'utf8'));
   } catch (error) {
@@ -15,7 +15,7 @@ async function readJson(file, fallback) {
   }
 }
 
-async function replaceJson(file, value) {
+export async function replaceJson(file, value) {
   const tmp = file + '.' + randomUUID() + '.tmp';
   const handle = await open(tmp, 'wx', 0o600);
   try {
@@ -245,8 +245,9 @@ export class Tracker {
         if (result.sessionId !== task.sessionId) throw new Error('Transcript no longer matches the session.');
         memory.revision = revisionOf(result.turns);
         if (memory.revision !== prior?.revision) {
-          await replaceJson(this.snapshotPath(task), { cursor, revision: memory.revision, turns: result.turns });
-          this.changed(task);
+          const snapshot = { cursor, revision: memory.revision, turns: result.turns };
+          await replaceJson(this.snapshotPath(task), snapshot);
+          this.changed(task, snapshot);
         }
       }
       this.memory.set(key, memory);

@@ -1,0 +1,14 @@
+{
+ "codex":[
+ {"case":"measure","prompts":["Make the sync status indicator accurate.","Where does it get the count?","Measure the same count after a reconnect."],"branches":[]},
+ {"case":"acronym","prompts":["Write the migration notes.","Unrelated question: what does SLA stand for?","Park that for now.","Add the old versions to the notes."],"branches":[1],"park":[2]},
+ {"case":"conference","prompts":["Debug the flaky transport test.","Do you have a vegetarian soup recipe?","Back to the flaky test."],"branches":[1],"returns":[2]},
+ {"case":"deploy","prompts":["Write a deployment checklist.","We need a step for reverting the release.","How do we know the revert finished?","Add that check to the same checklist."],"branches":[]}
+ ],
+ "claude":[
+ {"case":"credentials","prompts":["Fix the account picker.","By the way, where are its icons stored?","Detour: is the image optimizer licensed?","Back to the parent topic.","Fold the icon mapping into the main task."],"branches":[1,2],"returns":[3],"merges":[4]},
+ {"case":"index","prompts":["Make the indexer handle email addresses.","What about the dot after .net?","Use the existing tokenizer for that."],"branches":[]},
+ {"case":"delivery","prompts":["Triage the slow build.","What time does the last ferry leave?","Let's get back to the build."],"branches":[1],"returns":[2]},
+ {"case":"docs","prompts":["Create a public contributor guide.","Add the review turnaround time.","Ship it as CONTRIBUTING.md."],"branches":[]}
+ ]
+}

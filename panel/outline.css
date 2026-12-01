@@ -4,6 +4,9 @@
   --fg: var(--orca-foreground, light-dark(#202b25, #e5eae6));
   --muted: color-mix(in srgb, var(--fg) 66%, var(--bg));
   --line: color-mix(in srgb, var(--fg) 20%, var(--bg));
+  --amber: light-dark(#a35311, #f2b66d);
+  --violet: light-dark(#6851a3, #bfacf6);
+  --blue: light-dark(#206882, #87cbe7);
   --green: light-dark(#176747, #85cfad);
   background: var(--bg); color: var(--fg);
   font: 13px/1.5 Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
@@ -24,11 +27,17 @@ select { flex: 1; min-width: 0; }
 button, summary { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 [hidden] { display: none !important; }
-ol { padding-left: 4px; margin: 0; list-style: none; }
-li { padding: 0 0 17px 16px; border-left: 2px solid var(--green); position: relative; overflow-wrap: anywhere; }
-li:last-child { border-left-color: transparent; }
-li::before { content: ""; position: absolute; width: 6px; height: 6px; left: -6px; top: 5px; border: 2px solid var(--green); border-radius: 50%; background: var(--bg); }
-li:last-child::before { background: var(--green); }
+ol { padding: 0; margin: 0; list-style: none; }
+.map { position: relative; }
+#rails { position: absolute; inset: 0 auto 0 0; width: 54px; height: 100%; pointer-events: none; }
+li { padding: 0 0 17px var(--graph-gutter, 55px); overflow-wrap: anywhere; }
+li .meta { color: var(--lane-color, var(--green)); }
+.event-title { margin: 0 0 2px; }
+.filters { display: flex; gap: 14px; flex-wrap: wrap; }
+.filters label { font-size: 12px; }
+.filters input { accent-color: var(--green); vertical-align: middle; }
+#analysis { color: var(--muted); font-size: 12px; }
+#analysis:empty { margin: 0 0 13px; }
 .meta, summary { font-size: 12px; }
 .asset { text-align: left; text-decoration: none; display: flex; justify-content: space-between; align-items: center; gap: 6px; width: 100%; border: 1px solid var(--line); border-radius: 6px; background: color-mix(in srgb, var(--green) 6%, var(--bg)); padding: 7px 9px; margin: 4px 0; }
 .asset:hover { border-color: var(--green); }
