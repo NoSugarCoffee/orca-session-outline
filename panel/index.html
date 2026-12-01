@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Session Outline</title>
+  <link rel="stylesheet" href="./outline.css">
+  <script src="./outline.js" type="module"></script>
+</head>
+<body>
+  <main>
+    <header><h1>Session outline</h1><span id="tracking"></span></header>
+    <label for="sessions">Session</label>
+    <div class="controls">
+      <select id="sessions" aria-label="Session"></select>
+      <button id="track" type="button" hidden>Track</button>
+    </div>
+    <details id="lookup">
+      <summary>Find by session ID</summary>
+      <form id="bind">
+        <label for="provider">Provider</label>
+        <select id="provider"><option value="codex">Codex</option><option value="claude">Claude Code</option></select>
+        <label for="session-id">Provider session ID</label>
+        <div class="controls"><input id="session-id" required autocomplete="off" spellcheck="false"><button>Find</button></div>
+      </form>
+    </details>
+    <p id="notice" role="status">Looking for local sessions…</p>
+    <section id="outline" hidden>
+      <h2 id="goal"></h2>
+      <ol id="timeline" aria-label="Session milestones"></ol>
+    </section>
+  </main>
+</body>
+</html>
