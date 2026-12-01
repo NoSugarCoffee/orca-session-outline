@@ -1,0 +1,66 @@
+tests/tracking.test.mjs
+  s_de205d0fc2d274::t_1749a571d96953 1-14,16-67,74-209
+  s_de205d0fc2d274::t_115c6edac0b124 69-73
+.github/workflows/test.yml
+  s_de205d0fc2d274::t_9c5efb37021056 1-13
+README.md
+  s_de205d0fc2d274::t_43d63557c0900e 1-30
+tests/transcript.test.mjs
+  s_de205d0fc2d274::t_81020fd5ce070c 1-106
+  s_de205d0fc2d274::t_e798bff861402f 107-136
+src/sources.mjs
+  s_de205d0fc2d274::t_341666b306a9ff 34,120-122
+  s_de205d0fc2d274::t_b8b6391b584142 1-33,35-119,123-138
+orca-plugin.json
+  s_de205d0fc2d274::t_b8b6391b584142 1-30
+.gitignore
+  s_de205d0fc2d274::t_b217d5df196f37 1-4
+src/artifacts.mjs
+  s_de205d0fc2d274::t_e798bff861402f 76,116-137,139
+  s_de205d0fc2d274::t_2530414a7fa7fa 1-75,77-115,138,140-168
+panel/outline.css
+  s_de205d0fc2d274::t_f1de720791d0eb 37-41
+  s_de205d0fc2d274::t_fbb858d34952fd 42-43
+  s_de205d0fc2d274::t_9b6713dc52dd2a 1-36
+package.json
+  s_de205d0fc2d274::t_50b029a8bbe97f 1-12
+panel/outline.js
+  s_de205d0fc2d274::t_737b1a1c67a956 42,195
+  s_de205d0fc2d274::t_f1de720791d0eb 175-184
+  s_de205d0fc2d274::t_4e67d8874d55b6 99,109
+  s_de205d0fc2d274::t_62862960945c10 1-8,11-33,43-98,100-108,110-113,135,139,141-142,144-148,150-151,153,155-174,185,196-200
+  s_de205d0fc2d274::t_9ae15ddb992ae2 116-120
+  s_de205d0fc2d274::t_fbb858d34952fd 9-10,34-41,114-115,121-134,136-138,140,143,149,152,154,186-194
+src/tracker.mjs
+  s_de205d0fc2d274::t_6d2673a2a02a26 6,44-63,78-86,90,232-242,244-248
+  s_de205d0fc2d274::t_7361aa80fa6d4c 33-36,129-135,137,192-206
+  s_de205d0fc2d274::t_e8803e46bef409 1-5,7-32,37-43,64-77,87-89,91-128,136,138-155,160-191,207-231,243,249-255
+  s_de205d0fc2d274::t_341666b306a9ff 156-159
+panel/index.html
+  s_de205d0fc2d274::t_f1de720791d0eb 18-26
+  s_de205d0fc2d274::t_d115f9f0e98d17 1-17,27-34
+src/worker.mjs
+  s_de205d0fc2d274::t_832dbd3220ed8d 23-24,26-35,39
+  s_de205d0fc2d274::t_e1dbe67dc63aad 1-10,44-72,75-77,79-109,115-142,148-188,190-208
+  s_de205d0fc2d274::t_7361aa80fa6d4c 11-22,25,36-38,40-43,73-74,78,110-111,143-147,189
+  s_de205d0fc2d274::t_115c6edac0b124 112-114
+src/transcript.mjs
+  s_de205d0fc2d274::t_529c9602ca0063 1-142,146,148,151-173
+  s_de205d0fc2d274::t_0902e8a0344d83 143-145,147,149-150
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "67eb0a4f10831d0bb71b83af17cc6c81c71b0b02",
+  "prompts": {},
+  "sessions": {
+    "s_de205d0fc2d274": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a230cc-c691-7c03-9710-2abac4bf2c16",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
