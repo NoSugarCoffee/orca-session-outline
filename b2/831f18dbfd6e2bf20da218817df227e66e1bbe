@@ -1,0 +1,68 @@
+tests/branches.test.mjs
+  s_de205d0fc2d274::t_ed310236bf8de8 152-169
+  s_de205d0fc2d274::t_deb1152caf37a1 170-183
+  s_de205d0fc2d274::t_17fba49950a4d3 3,28-29,37
+  s_de205d0fc2d274::t_f3154ae48fe35b 2
+  s_de205d0fc2d274::t_4f908b95fa342b 1,4-27,30-36,38-117
+  s_de205d0fc2d274::t_90ae3884417d4c 118-151
+tests/analysis.test.mjs
+  s_de205d0fc2d274::t_a509c4bce7bd9f 85-96
+  s_de205d0fc2d274::t_deb1152caf37a1 1-84
+examples/field-guide.json
+  s_de205d0fc2d274::t_17fba49950a4d3 1-8
+src/branches.mjs
+  s_de205d0fc2d274::t_1a862017098a1c 2-3,9,17,147-160,163,227-231,238-240,242
+  s_de205d0fc2d274::t_f8fa0a47a1a8a6 26-62,66,70-72,101-102
+  s_de205d0fc2d274::t_90ae3884417d4c 114-117,182,187,192,199,207-223,232-234,241,257-259
+  s_de205d0fc2d274::t_20a077253bf467 118-123
+  s_de205d0fc2d274::t_58c35209259264 1,4-6,10-16,18-25,63-65,67-69,73-84,87-89,91-100,103-113,124-146,161-162,164-181,183-186,188-191,193-198,200-206,224-226,235-237,243-256,260-292
+  s_de205d0fc2d274::t_ed310236bf8de8 7-8,85-86,90
+src/worker.mjs
+  s_de205d0fc2d274::t_a509c4bce7bd9f 32,153,190
+  s_de205d0fc2d274::t_09cac6df155b7d 6-7,59-64,66-74,78-102,150-152,154-155,180,189,191-200,208,238-241,250,258-259
+src/analysis.mjs
+  s_de205d0fc2d274::t_20a077253bf467 1-13,28-49,51-53,55-59,61-103,105-108,112-122,124-126
+  s_de205d0fc2d274::t_a509c4bce7bd9f 14-27,50,54,60,104,109-111,123
+panel/index.html
+  s_de205d0fc2d274::t_f8b20cbcb55dac 30-38
+README.md
+  s_de205d0fc2d274::t_b0741161ab28ef 7-15
+  s_de205d0fc2d274::t_ac6f0d0151e815 3,5,25-30,46
+  s_de205d0fc2d274::t_9f9a1c35c73fa1 6
+orca-plugin.json
+  s_de205d0fc2d274::t_09cac6df155b7d 17-18,24-32
+tests/support/local-model.mjs
+  s_de205d0fc2d274::t_f3154ae48fe35b 1-17
+panel/outline.js
+  s_de205d0fc2d274::t_f8b20cbcb55dac 75-116,119-121,125-135,137-156,158-160,190,192-208,211-214
+  s_de205d0fc2d274::t_e8294ea2157f5a 122-124
+scripts/evaluate.mjs
+  s_de205d0fc2d274::t_c2dabc7204111b 1-71
+panel/outline.css
+  s_de205d0fc2d274::t_f8b20cbcb55dac 7-9,30-40
+src/tracker.mjs
+  s_de205d0fc2d274::t_09cac6df155b7d 9,18,248-250
+tests/branch-replays.test.mjs
+  s_de205d0fc2d274::t_c2dabc7204111b 1-10,12-13
+  s_de205d0fc2d274::t_deb1152caf37a1 11
+examples/branch-replays.json
+  s_de205d0fc2d274::t_c2dabc7204111b 1-30
+tests/tracking.test.mjs
+  s_de205d0fc2d274::t_f3154ae48fe35b 8,12,27,246-296
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "b2831f18dbfd6e2bf20da218817df227e66e1bbe",
+  "prompts": {},
+  "sessions": {
+    "s_de205d0fc2d274": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a230cc-c691-7c03-9710-2abac4bf2c16",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
