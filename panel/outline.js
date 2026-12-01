@@ -1,6 +1,7 @@
 const host = window.orca;
 const sessions = document.querySelector('#sessions');
 const track = document.querySelector('#track');
+const follow = document.querySelector('#follow-tab');
 const notice = document.querySelector('#notice');
 const timeline = document.querySelector('#timeline');
 let view;
@@ -8,6 +9,8 @@ let version = 0;
 let busy = false;
 let reading = false;
 let workspaceId;
+let initialized = false;
+let preferenceWrite = Promise.resolve();
 let fingerprint = '';
 
 function element(tag, text, className) {
@@ -54,7 +57,7 @@ function artifactControl(artifact, turnId, selected) {
         const result = await host.host.call('shell.openExternal', {url: target.href});
         if (!result.opened && result.reason !== 'cancelled') notice.textContent = 'Orca could not open the link.';
       } else {
-        await host.plugin.request('outline.openFile', {provider: selected.provider, sessionId: selected.sessionId, turnId, path: artifact.path});
+        await host.plugin.request('outline.openFile', {provider: selected.provider, sessionId: selected.sessionId, turnId, path: artifact.path, follow: follow.checked});
       }
     } catch (error) { notice.textContent = error.message || 'Could not open this artifact.'; }
   });
@@ -199,7 +202,7 @@ async function completeView(next, request) {
     let offset = target.nextOffset;
     while (offset != null && request === version) {
       const page = await host.plugin.request(method, {
-        provider: selected.provider, sessionId: selected.sessionId, revision: target.revision, offset
+        provider: selected.provider, sessionId: selected.sessionId, revision: target.revision, offset, follow: follow.checked
       });
       if (page.revision !== target.revision || (page.nextOffset != null && page.nextOffset <= offset)) {
         throw new Error('The outline changed. Refreshing…');
@@ -216,13 +219,23 @@ async function completeView(next, request) {
 }
 
 async function refresh() {
-  if (!host || busy || reading) return;
+  if (!host || !initialized || busy || reading) return;
   reading = true;
   const request = version;
   try {
-    const next = await completeView(await host.plugin.request('outline.get', {}), request);
+    const first = await host.plugin.request('outline.get', {follow: follow.checked});
+    if (request !== version) return;
+    if (follow.checked && view?.selected && (!first.selected || sessionKey(first.selected) !== sessionKey(view.selected))) {
+      render({sessions: first.sessions, selected: null, message: first.message || 'Loading the current tab…'});
+    }
+    const next = await completeView(first, request);
     if (request === version) render(next);
-  } catch (error) { if (request === version) notice.textContent = error.message || 'Could not read this workspace.'; }
+  } catch (error) {
+    if (request === version) {
+      if (follow.checked) render({sessions: view?.sessions || [], selected: null});
+      notice.textContent = error.message || 'Could not read this workspace.';
+    }
+  }
   finally { reading = false; if (request !== version && !busy) void refresh(); }
 }
 
@@ -230,35 +243,53 @@ async function act(name, input) {
   if (busy) return;
   busy = true;
   const request = ++version;
-  sessions.disabled = track.disabled = true;
+  sessions.disabled = track.disabled = follow.disabled = true;
   try {
     const next = await completeView(await host.plugin.request(name, input), request);
     busy = false;
+    follow.disabled = false;
     if (request !== version) { void refresh(); return; }
     fingerprint = '';
     render(next);
   } catch (error) {
     busy = false;
+    follow.disabled = false;
     sessions.disabled = !view?.sessions?.length;
     track.disabled = false;
     notice.textContent = error.message || 'The session action failed.';
   }
 }
 
+function rememberFollow(enabled) {
+  follow.checked = enabled;
+  preferenceWrite = preferenceWrite.catch(() => {}).then(() =>
+    host.host.call('storage.set', {key: 'follow-current-tab', value: enabled})
+  ).catch(() => { notice.textContent = 'Could not save the tab-following preference.'; });
+}
+
+follow.addEventListener('change', () => {
+  ++version;
+  rememberFollow(follow.checked);
+  render({sessions: view?.sessions || [], selected: null, message: 'Loading the outline…'});
+  void refresh();
+});
+
 sessions.addEventListener('change', () => {
   if (!sessions.value) { if (view?.selected) sessions.value = sessionKey(view.selected); return; }
   const [provider, sessionId] = JSON.parse(sessions.value);
+  if (follow.checked) rememberFollow(false);
   void act('outline.select', {provider, sessionId});
 });
 track.addEventListener('click', () => {
   const {provider, sessionId, tracked} = view.selected;
-  void act(tracked ? 'outline.stop' : 'outline.start', {provider, sessionId});
+  void act(tracked ? 'outline.stop' : 'outline.start', {provider, sessionId, follow: follow.checked});
 });
 
 document.querySelector('#bind').addEventListener('submit', async event => {
   event.preventDefault();
   const provider = document.querySelector('#provider').value;
   const sessionId = document.querySelector('#session-id').value.trim();
+  if (follow.checked) rememberFollow(false);
   await act('outline.bind', {provider, sessionId});
   if (view?.selected && sessionKey(view.selected) === sessionKey({provider, sessionId})) {
     document.querySelector('#lookup').open = false;
@@ -276,8 +307,22 @@ if (host) {
     void refresh();
   });
   host.plugin.on('outline.changed', () => { void refresh(); });
-  void refresh();
-  setInterval(() => { if (!document.hidden) void refresh(); }, 5000);
+  async function initialize() {
+    const stored = await host.host.call('storage.get', {key: 'follow-current-tab'}).catch(() => ({}));
+    follow.checked = stored?.value === true;
+    initialized = true;
+    follow.disabled = false;
+    void refresh();
+  }
+  void initialize();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); });
+  function poll() {
+    setTimeout(() => {
+      if (!document.hidden) void refresh();
+      poll();
+    }, follow.checked ? 1500 : 5000);
+  }
+  poll();
 } else {
   notice.textContent = 'Open Session Outline in Orca to track a session.';
 }

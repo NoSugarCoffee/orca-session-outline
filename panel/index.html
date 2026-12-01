@@ -10,7 +10,10 @@
 <body>
   <main>
     <header><h1>Session outline</h1><span id="tracking"></span></header>
-    <label for="sessions">Session</label>
+    <div class="session-labels">
+      <label for="sessions">Session</label>
+      <label><input id="follow-tab" type="checkbox" disabled> Follow current tab</label>
+    </div>
     <div class="controls">
       <select id="sessions" aria-label="Session"></select>
       <button id="track" type="button" hidden>Track</button>

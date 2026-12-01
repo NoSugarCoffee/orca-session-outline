@@ -22,6 +22,7 @@ async function setup(t, settings) {
   const allowedCalls = [];
   const history = [];
   let focus = workspace;
+  let focusedSession = null;
   let worker;
   const api = {
     settings,
@@ -40,7 +41,7 @@ async function setup(t, settings) {
       }
     } }
   };
-  async function activate() { worker = await createWorker(api, { directory, roots, pollInterval: 15 }); }
+  async function activate() { worker = await createWorker(api, { directory, roots, pollInterval: 15, readFocusedSession: async () => focusedSession }); }
   await activate();
   t.after(async () => { await worker(); await rm(base, { recursive: true, force: true }); });
   async function make(provider, owner = workspace, listed = true) {
@@ -74,6 +75,7 @@ async function setup(t, settings) {
       return reply;
     },
     switchTo: workspace => { focus = workspace; },
+    focusSession: candidate => { focusedSession = candidate; },
     restart: async () => { await worker(); await activate(); }
   };
 }
@@ -295,3 +297,85 @@ for (const provider of ['codex', 'claude']) {
     assert.deepEqual(await readFile(session.file), source);
   });
 }
+
+test('follow previews the exact focused session without a subscription and retains the manual pin', async t => {
+  const model = await localModel(t, async () => ({events: []}));
+  const host = await setup(t, {get: async () => ({localModelEndpoint: model.endpoint, localModel: model.model}),
+    onDidChange: () => ({dispose() {}})});
+  const first = await host.make('codex');
+  const second = await host.make('claude', host.workspace, false);
+  await second.prompt('By the way, where is the appendix?');
+  const firstPr = 'https://github.com/example/guide/pull/1';
+  const secondPr = 'https://github.com/example/guide/pull/2';
+  await appendFile(first.file, line({ type: 'response_item', payload: { type: 'function_call',
+    call_id: 'publish', name: 'mcp__github__create_pull_request', arguments: '{}' } }) +
+    line({ type: 'response_item', payload: { type: 'function_call_output', call_id: 'publish',
+      output: JSON.stringify({ html_url: firstPr }) } }));
+  const claudePrompt = JSON.parse((await readFile(second.file, 'utf8')).trim().split('\n').at(-1));
+  const assistantId = randomUUID();
+  await appendFile(second.file, line({ type: 'assistant', parentUuid: claudePrompt.uuid, uuid: assistantId,
+    sessionId: second.id.sessionId, cwd: host.workspace.path, message: { role: 'assistant',
+      content: [{ type: 'tool_use', id: 'publish', name: 'Bash', input: { command: 'gh pr create' } }] } }) +
+    line({ type: 'user', parentUuid: assistantId, uuid: randomUUID(), sessionId: second.id.sessionId,
+      cwd: host.workspace.path, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'publish',
+        content: secondPr }] } }));
+  await host.restart();
+  await host.call('select', first.id);
+  const before = await readFile(join(host.directory, 'tasks.json'), 'utf8');
+  const follow = {follow: true};
+  host.focusSession(first.id);
+  const firstView = (await host.call('get', follow)).selected;
+  assert.equal(firstView.sessionId, first.id.sessionId);
+  assert.deepEqual(firstView.turns.flatMap(turn => turn.artifacts.map(a => a.url)), [firstPr]);
+  host.focusSession(second.id);
+  const {selected} = await host.call('get', follow);
+  assert.equal(selected.sessionId, second.id.sessionId);
+  assert.equal(selected.tracked, false);
+  assert.deepEqual(selected.graph.milestones.map(node => node.kind), ['goal','branch']);
+  assert.equal(selected.analysisStatus, 'rules');
+  assert.deepEqual(selected.turns.flatMap(turn => turn.artifacts.map(a => a.url)), [secondPr]);
+  const args = {...follow, ...second.id, revision: selected.revision, turnId: selected.turns[1].id};
+  assert.equal((await host.call('turn', args)).prompt, 'By the way, where is the appendix?');
+  assert.equal((await host.call('page', {...args, offset: 1})).turns.length, 1);
+  assert.equal((await host.call('graphPage', {...args, revision: selected.graph.revision, offset: 1})).milestones.length, 1);
+  await second.prompt('Back to the main task.');
+  assert.equal((await host.call('get', follow)).selected.turns.length, 3);
+  assert.equal((await host.call('get')).selected.sessionId, first.id.sessionId);
+  assert.equal(await readFile(join(host.directory, 'tasks.json'), 'utf8'), before);
+  await assert.rejects(stat(join(host.directory, 'claude-' + second.id.sessionId + '.json')), {code:'ENOENT'});
+  assert.equal(model.requests.length, 0);
+  host.focusSession(null);
+  const unknown = await host.call('get', follow);
+  assert.equal(unknown.sessions.length, 1);
+  assert.equal(unknown.selected, null);
+  assert.match(unknown.message, /session/i);
+  await assert.rejects(host.call('start', {...second.id, ...follow}), /current tab/i);
+  host.focusSession(second.id);
+  host.switchTo(host.other);
+  const foreign = await host.call('get', follow);
+  assert.equal(foreign.selected, null);
+  assert.deepEqual(foreign.sessions, []);
+});
+
+test('follow validates document receipts and preserves the stopped snapshot and manual pin', async t => {
+  const host = await setup(t);
+  const active = await host.make('codex');
+  const pinned = await host.make('claude');
+  await host.call('select', pinned.id);
+  await writeFile(join(host.workspace.path, 'guide.md'), '# Guide');
+  await appendFile(active.file, line({type:'event_msg', payload:{type:'patch_apply_end',
+    success:true, changes:{'guide.md': {type:'add'}}}}));
+  host.focusSession(active.id);
+  const args = {...active.id, follow:true};
+  const source = (await host.call('get', args)).selected.turns[0];
+  const file = {...args, turnId:source.id, path:'guide.md'};
+  assert.equal((await host.call('openFile', file)).path, 'guide.md');
+  host.focusSession(pinned.id);
+  await assert.rejects(host.call('openFile', file), /current tab/i);
+  host.focusSession(active.id);
+  assert.equal((await host.call('start', args)).selected.tracked, true);
+  assert.equal((await host.call('get')).selected.sessionId, pinned.id.sessionId);
+  assert.equal((await host.call('stop', args)).selected.tracked, false);
+  await active.prompt('After Stop');
+  assert.equal((await host.call('get', args)).selected.turns.length, 1);
+});
