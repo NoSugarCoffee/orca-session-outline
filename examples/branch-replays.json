@@ -1,0 +1,30 @@
+{
+  "codex": [
+    {"case":"guide","prompts":["Write a field guide.","Use plain language.","Include one sample."],"branches":[]},
+    {"case":"queue","prompts":["Document queue retries.","How long is the timeout?","Keep it configurable."],"branches":[]},
+    {"case":"export","prompts":["Repair exports.","Side question: why did imports stop?","Park that import issue."],"branches":[1],"park":[2]},
+    {"case":"metrics","prompts":["Add metrics.","By the way, measure startup time.","Side note: can clocks drift?","Defer the clock discussion."],"branches":[1,2],"park":[3]},
+    {"case":"filters","prompts":["Fix calendar filters.","Tangent: how does the cache work?","Back to the main task."],"branches":[1],"returns":[2]},
+    {"case":"theme","prompts":["Build a theme.","Side question: can we measure contrast?","Fold the contrast check into the main theme."],"branches":[1],"merges":[2]},
+    {"case":"migration","prompts":["Plan the migration.","Who owns the cafeteria menu?","Back to the migration plan."],"branches":[1],"returns":[2]},
+    {"case":"driver","prompts":["Test the driver.","Could you help draft a wedding toast?","Leave that for later."],"branches":[1],"park":[2]},
+    {"case":"book","prompts":["Index the books.","Does that include titles?","Include subtitles too."],"branches":[]},
+    {"case":"report","prompts":["Generate a report.","Unrelated question: who owns the fonts?","Return to the original report."],"branches":[1],"returns":[2]},
+    {"case":"editor","prompts":["Polish the editor.","Detour: inspect the build.","By the way, check the runner.","Back to the previous topic.","Merge the build fix into the main task."],"branches":[1,2],"returns":[3],"merges":[4]},
+    {"case":"accounts","prompts":["Audit account recovery.","What would it cost to rent a moving truck?","Park the truck question."],"branches":[1],"park":[2]}
+  ],
+  "claude": [
+    {"case":"handbook","prompts":["Draft a volunteer handbook.","Include a glossary.","Who reviews the glossary?"],"branches":[]},
+    {"case":"releases","prompts":["Document the release schedule.","Which time zone?","Put UTC in every table."],"branches":[]},
+    {"case":"reader","prompts":["Build a feed reader.","Side question: is the web font licensed?","Park the font question."],"branches":[1],"park":[2]},
+    {"case":"archive","prompts":["Repair archive extraction.","By the way, test filename encoding.","Side note: old disks may be failing.","Defer the disk check."],"branches":[1,2],"park":[3]},
+    {"case":"chart","prompts":["Plot weekly totals.","As an aside, which chart library is fastest?","Back to the main chart."],"branches":[1],"returns":[2]},
+    {"case":"routing","prompts":["Add a routing test.","Quick side question: can the fixture simulate rain?","Integrate the weather fixture into the main test."],"branches":[1],"merges":[2]},
+    {"case":"lunch","prompts":["Build a source map.","Is the museum open on Mondays?","Let's get back to source maps."],"branches":[1],"returns":[2]},
+    {"case":"palette","prompts":["Choose the website palette.","Can you proofread this birthday invitation?","Save that for later."],"branches":[1],"park":[2]},
+    {"case":"crawler","prompts":["Update crawler limits.","Per host?","Make the per-host limit explicit."],"branches":[]},
+    {"case":"printer","prompts":["Write a printing guide.","Unrelated question: do we rotate the backups?","Return to the main guide."],"branches":[1],"returns":[2]},
+    {"case":"worker","prompts":["Trace the worker.","Detour: inspect the decoder.","Tangent: inspect the byte counter.","Back to the parent task.","Apply the decoder patch to the original worker."],"branches":[1,2],"returns":[3],"merges":[4]},
+    {"case":"storm","prompts":["Fix a race in the database.","Where could I buy a raincoat?","Leave that for later."],"branches":[1],"park":[2]}
+  ]
+}

@@ -27,7 +27,15 @@
     <p id="notice" role="status">Looking for local sessions…</p>
     <section id="outline" hidden>
       <h2 id="goal"></h2>
-      <ol id="timeline" aria-label="Session milestones"></ol>
+      <div class="filters">
+        <label id="main-filter" hidden><input type="checkbox" id="main-only"> Mainline only</label>
+        <label id="deep-filter" hidden><input type="checkbox" id="show-deep"> Show deeper branches</label>
+      </div>
+      <p id="analysis" role="status"></p>
+      <div class="map">
+        <svg id="rails" aria-hidden="true"></svg>
+        <ol id="timeline" aria-label="Session milestones"></ol>
+      </div>
     </section>
   </main>
 </body>

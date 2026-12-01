@@ -14,11 +14,22 @@
     { "kind": "agent:read" },
     { "kind": "history:read" },
     { "kind": "workspace:write" },
-    { "kind": "storage:own" }
+    { "kind": "storage:own" },
+    { "kind": "settings:own" }
   ],
   "contributes": {
     "panels": [
       { "id": "outline", "title": "Session Outline", "icon": "layers", "entry": "panel/index.html" }
+    ],
+    "settings": [
+      {
+        "key": "localModelEndpoint", "title": "Local model endpoint", "type": "string", "default": "",
+        "description": "Full loopback chat completions URL for topic analysis. Leave blank to use explicit topic cues. Example: http://127.0.0.1:11434/v1/chat/completions"
+      },
+      {
+        "key": "localModel", "title": "Local model name", "type": "string", "default": "",
+        "description": "Model ID served by the local endpoint. The worker sends short excerpts of completed turns."
+      }
     ],
     "commands": [
       { "id": "outline.status", "title": "Session Outline: Show tracking status" }

@@ -5,10 +5,11 @@ import { appendFile, mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } fro
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createWorker } from '../src/worker.mjs';
+import { localModel } from './support/local-model.mjs';
 
 const line = record => JSON.stringify(record) + '\n';
 
-async function setup(t) {
+async function setup(t, settings) {
   const base = await mkdtemp(join(tmpdir(), 'session-outline-test-'));
   const workspace = { id: 'w1', path: join(base, 'workspace'), hostId: 'local' };
   const other = { id: 'w2', path: join(base, 'other'), hostId: 'local' };
@@ -23,6 +24,7 @@ async function setup(t) {
   let focus = workspace;
   let worker;
   const api = {
+    settings,
     panels: { handle: (name, handle) => handlers.set(name, handle), post() {} },
     commands: { register() {} },
     host: { async call(name, args) {
@@ -241,3 +243,54 @@ test('irrelevant appends leave the published snapshot alone and byte-range repla
   const model = await eventually(() => host.call('get'), model => model.selected.turns.length === 2);
   assert.ok(model.selected.turns[0].reply.includes('🌻'));
 });
+
+for (const provider of ['codex', 'claude']) {
+  test(provider + ' analyzes in the tracking task while the panel is elsewhere and restores its graph after restart', async t => {
+    const gate = Promise.withResolvers();
+    let inFlight = 0;
+    let peak = 0;
+    const model = await localModel(t, async body => {
+      inFlight++;
+      peak = Math.max(inFlight, peak);
+      await gate.promise;
+      inFlight--;
+      const input = JSON.parse(body.messages[1].content);
+      return {events: input.turns.filter(turn => turn.prompt.includes('sandwich')).map(turn =>
+        ({turn: turn.turn, kind: 'branch', quote: 'sandwich'}))};
+    });
+    t.after(() => gate.resolve());
+    const host = await setup(t, {get: async () => ({localModelEndpoint: model.endpoint, localModel: model.model}),
+      onDidChange: () => ({dispose() {}})});
+    const session = await host.make(provider);
+    await session.prompt('How much is a sandwich?');
+    await session.prompt('Thank you.');
+    const start = await host.call('start', session.id);
+    assert.equal(start.selected.analysisStatus, 'pending');
+    assert.equal(start.selected.graph.milestones[0].kind, 'goal');
+    await eventually(async () => model.requests.length, length => length === 1);
+    host.switchTo(host.other);
+    await session.prompt('Continue writing the guide.');
+    const source = await readFile(session.file);
+    const file = join(host.directory, provider + '-' + session.id.sessionId + '.json');
+    const read = async () => JSON.parse(await readFile(file, 'utf8'));
+    const facts = await eventually(read, snapshot => snapshot.turns.length === 4);
+    gate.resolve();
+    const graphFile = file.replace(/\.json$/, '.graph.json');
+    await eventually(async () => JSON.parse(await readFile(graphFile, 'utf8').catch(() => 'null')),
+      result => result?.factRevision === facts.revision);
+    assert.equal(model.requests.length, 2);
+    assert.equal(peak, 1);
+    host.switchTo(host.workspace);
+    const accepted = (await host.call('get')).selected;
+    assert.equal(accepted.analysisStatus, 'ready');
+    assert.equal(accepted.analyzedThroughTurn, facts.turns[2].id);
+    assert.deepEqual(accepted.graph.milestones.map(node => node.kind), ['goal', 'branch']);
+    const turn = await host.call('turn', {...session.id, turnId: facts.turns[1].id, revision: facts.revision});
+    assert.equal(turn.prompt, 'How much is a sandwich?');
+    await host.restart();
+    const restored = (await host.call('get')).selected;
+    assert.deepEqual(restored.graph, accepted.graph);
+    assert.equal(model.requests.length, 2);
+    assert.deepEqual(await readFile(session.file), source);
+  });
+}
