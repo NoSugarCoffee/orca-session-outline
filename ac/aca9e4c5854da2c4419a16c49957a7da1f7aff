@@ -1,0 +1,19 @@
+tests/transcript.test.mjs
+  s_de205d0fc2d274::t_f0ede57c4639e0 239-248
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "acaca9e4c5854da2c4419a16c49957a7da1f7aff",
+  "prompts": {},
+  "sessions": {
+    "s_de205d0fc2d274": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a230cc-c691-7c03-9710-2abac4bf2c16",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
