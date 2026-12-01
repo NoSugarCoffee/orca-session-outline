@@ -1,0 +1,25 @@
+examples/branch-holdout.json
+  s_de205d0fc2d274::t_71e079d2ddc9fe 1-14
+tests/branch-replays.test.mjs
+  s_de205d0fc2d274::t_71e079d2ddc9fe 14-25
+scripts/evaluate.mjs
+  s_de205d0fc2d274::t_1617e0be5aea12 42-43,69
+tests/branches.test.mjs
+  s_de205d0fc2d274::t_71e079d2ddc9fe 184-207
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "a646d9995481e1ab7114be62085443373e4dd01b",
+  "prompts": {},
+  "sessions": {
+    "s_de205d0fc2d274": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a230cc-c691-7c03-9710-2abac4bf2c16",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
