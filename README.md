@@ -4,6 +4,8 @@ See the main goal, side discussions and outputs of a local Codex or Claude Code 
 
 ![A sample session branches into a shell alias and tab completion. The alias rejoins the guide before a pull request is opened.](docs/session-outline.png)
 
+[Five-second walkthrough of the mainline filter and nested branches](docs/walkthrough.mp4)
+
 ## Install the preview
 
 With Orca desktop 1.4.283 or newer, install the graph preview from its review branch:
