@@ -1,0 +1,30 @@
+{
+  "$schema": "https://orca.dev/schemas/orca-plugin.v2.json",
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "session-outline",
+  "name": "Session Outline",
+  "version": "0.1.0",
+  "description": "Follow local Codex and Claude Code conversations and open the artifacts they produce.",
+  "engines": { "orca": ">=1.4.283" },
+  "pluginApi": 1,
+  "main": "src/worker.mjs",
+  "capabilities": [
+    { "kind": "workspace:read" },
+    { "kind": "agent:read" },
+    { "kind": "history:read" },
+    { "kind": "workspace:write" },
+    { "kind": "storage:own" }
+  ],
+  "contributes": {
+    "panels": [
+      { "id": "outline", "title": "Session Outline", "icon": "layers", "entry": "panel/index.html" }
+    ],
+    "commands": [
+      { "id": "outline.status", "title": "Session Outline: Show tracking status" }
+    ],
+    "statusBarItems": [
+      { "id": "tracking", "text": "Outline", "icon": "layers", "tooltip": "Session Outline tracking status", "command": "outline.status" }
+    ]
+  }
+}
