@@ -181,3 +181,27 @@ test('a repeated main objective prevents a named return from classifying its own
     turn('c', 'Back to the data queue.')]);
   assert.deepEqual(graph.milestones.map(node => node.kind), ['goal']);
 });
+
+test('an unavailable model retries three times with increasing delays and then stays idle', async t => {
+  t.mock.timers.enable({apis: ['setTimeout']});
+  let failures = 0;
+  const queue = createOutlineQueue({
+    async analyze() { throw new Error('busy'); },
+    async publish() { assert.fail('failed revisions cannot publish'); },
+    onError() { failures++; }
+  });
+  queue.update('one', [], {});
+  await new Promise(resolve => setImmediate(resolve));
+  for (const delay of [1000, 2000, 4000]) {
+    const before = failures;
+    t.mock.timers.tick(delay - 1);
+    assert.equal(failures, before);
+    t.mock.timers.tick(1);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(failures, before + 1);
+  }
+  t.mock.timers.tick(100000);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(failures, 4);
+  queue.stop();
+});

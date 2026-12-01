@@ -39,8 +39,8 @@ function matches(expected, actual) {
   return found;
 }
 
-export async function evaluate(settings = {}) {
-  const corpus = JSON.parse(await readFile(new URL('../examples/branch-replays.json', import.meta.url), 'utf8'));
+export async function evaluate(settings = {}, file = new URL('../examples/branch-replays.json', import.meta.url)) {
+  const corpus = JSON.parse(await readFile(file, 'utf8'));
   const results = {};
   for (const provider of ['codex', 'claude']) {
     const report = {sessions: 0, expected: 0, predicted: 0, matched: 0, inventedMerges: 0, disagreements: []};
@@ -66,6 +66,6 @@ export async function evaluate(settings = {}) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const results = await evaluate({endpoint: process.env.OUTLINE_MODEL_ENDPOINT, model: process.env.OUTLINE_MODEL});
+  const results = await evaluate({endpoint: process.env.OUTLINE_MODEL_ENDPOINT, model: process.env.OUTLINE_MODEL}, process.argv[2]);
   console.log(JSON.stringify(results, null, 2));
 }

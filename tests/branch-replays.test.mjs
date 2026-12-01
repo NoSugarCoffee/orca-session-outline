@@ -11,3 +11,15 @@ test('both provider replays preserve the labeled explicit branch starts', async 
     assert(results[provider].recall >= 0.8);
   }
 });
+
+test('independently labeled holdout replays identify starts without inventing merges', async () => {
+  const file = new URL('../examples/branch-holdout.json', import.meta.url);
+  const result = await evaluate({}, file);
+  for (const provider of ['codex', 'claude']) {
+    const sample = result[provider];
+    assert.equal(sample.sessions, 4);
+    assert.equal(sample.inventedMerges, 0);
+    assert.equal(sample.matched, sample.expected);
+    assert.equal(sample.matched, sample.predicted);
+  }
+});
