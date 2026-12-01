@@ -236,3 +236,13 @@ test('a URL from a later check cannot turn a lookup, simulation or redirected cr
     assert.deepEqual(turns[0].artifacts, []);
   }
 });
+
+test('a PR link emitted by the prepared body cannot claim the creation milestone', () => {
+  for (const target of ['/dev/stdout', '/dev/stderr']) {
+    const script = ['set -e', "cat > " + target + " <<'BODY'", url, 'BODY',
+      'gh pr create --title Release --body Ready', 'npm test'].join('\n');
+    const { turns } = readCodex(event('task_started', { turn_id: 'publish' }), user('Publish the release'),
+      completedCommand('publish', script, [url, releaseBranch, 'Tests passed'].join('\n')));
+    assert.deepEqual(turns[0].artifacts, [], target);
+  }
+});

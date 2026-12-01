@@ -95,7 +95,9 @@ const publishPr = new RegExp('^gh[ \t]+pr[ \t]+create(?:[ \t]+' + prArgument + '
 function shellArtifact(command, raw, structured, trustedResult) {
   if (typeof command !== 'string') return [];
   const failFast = command.startsWith('set -e\n');
-  command = afterLiteralBodyFile(failFast ? command.slice('set -e\n'.length) : command);
+  const script = failFast ? command.slice('set -e\n'.length) : command;
+  command = afterLiteralBodyFile(script);
+  const hasBodyFile = command !== script;
   if (failFast) {
     // The create must succeed before later commands can print their own links.
     command = command.split('\n', 1)[0];
@@ -108,7 +110,12 @@ function shellArtifact(command, raw, structured, trustedResult) {
   const output = String(structured?.stdout ?? raw.output ?? raw);
   const exit = raw.exit_code ?? raw.metadata?.exit_code ?? /^Process exited with code (\d+)\b/m.exec(output)?.[1];
   if (!(exit != null && Number(exit) === 0) && !(trustedResult && exit == null)) return [];
-  if (failFast) return remoteArtifact('pull-request', 'created', output.split(/\r?\n/, 1)[0].trim());
+  if (failFast) {
+    const firstLine = output.split(/\r?\n/, 1)[0].trim();
+    // A body file can point to stdout or stderr, including through a symlink.
+    if (hasBodyFile && script.split('\n', 2)[1].trim() === firstLine) return [];
+    return remoteArtifact('pull-request', 'created', firstLine);
+  }
   if (docCmd) {
     const result = receiptBody(output.replace(/^[\s\S]*?^Output:\s*/m, ''));
     const target = structuredTarget(result);
