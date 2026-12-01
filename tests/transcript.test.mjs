@@ -38,6 +38,15 @@ test('Codex joins receipt to the originating turn and ignores prompt envelopes, 
   assert.deepEqual(turns[1].artifacts, []);
 });
 
+test('Codex pairs mirrored user messages within one turn and preserves intentional repetition', () => {
+  const mirror = message => event('user_message', { message });
+  const { turns } = readCodex(event('task_started', { turn_id: 'first' }),
+    user('Plan a release.'), mirror('Plan a release.'),
+    mirror('Keep it local.'), user('Keep it local.'),
+    user('Keep it local.'), mirror('Keep it local.'));
+  assert.deepEqual(turns.map(t => t.prompt), ['Plan a release.\nKeep it local.\nKeep it local.']);
+});
+
 test('Codex records confirmed document changes, including one path written in two different turns', () => {
   const patch = id => item({ type: 'custom_tool_call', name: 'apply_patch', call_id: id, input: '*** Begin Patch\n*** Add File: guide.md\n+Demo\n*** End Patch' });
   const turns = readCodex(

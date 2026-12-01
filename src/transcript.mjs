@@ -50,24 +50,28 @@ function readCodex(records, expectedSessionId) {
   const turns = new Map();
   let current = null;
   let contextId = null;
-  let lastPromptSource = '';
+  let pendingMirror;
   let inSession = true;
 
   function acceptPrompt(id, text, time, source, position) {
     if (!text) return;
+    // A Codex user message can appear once in each stream, in either order.
+    if (pendingMirror && pendingMirror.id === id && pendingMirror.text === text &&
+        pendingMirror.source !== source && !current.complete) {
+      pendingMirror = null;
+      return;
+    }
     const prior = id && turns.get(id);
     if (prior) {
-      if (prior.prompt !== excerpt(text) && current === prior) prior.prompt = excerpt(prior.prompt + '\n' + text);
+      prior.prompt = excerpt(prior.prompt + '\n' + text);
       current = prior;
-    } else if (!id && current && current.prompt === excerpt(text) && lastPromptSource !== source && !current.complete) {
-      // Older rollouts mirror a prompt in both the event stream and the response stream.
     } else {
       if (current) current.complete = true;
       current = turn(id || 'record-' + position, text, time);
       snapshot.turns.push(current);
       turns.set(current.id, current);
     }
-    lastPromptSource = source;
+    pendingMirror = { id, text, source };
   }
 
   for (const [position, row] of records.entries()) {

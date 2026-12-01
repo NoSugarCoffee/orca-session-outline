@@ -207,3 +207,37 @@ test('long outlines use bounded pages tied to one immutable revision', async t =
   await eventually(() => host.call('get'), value => value.selected.revision !== selected.revision);
   await assert.rejects(host.call('page', request), /outline changed/);
 });
+
+test('oversized artifact batches keep the turn usable and preserve every receipt on disk', async t => {
+  const host = await setup(t);
+  const session = await host.make('codex');
+  const changes = {};
+  for (let i = 0; i < 600; i++) changes['x'.repeat(320) + i + '.md'] = { type: 'add' };
+  await appendFile(session.file, line({ type: 'event_msg', payload: { type: 'patch_apply_end', success: true, changes } }));
+  const { selected } = await host.call('start', session.id);
+  const [turn] = selected.turns;
+  assert.ok(turn.omittedArtifactCount > 0);
+  assert.equal(turn.artifacts.length + turn.omittedArtifactCount, 600);
+  const snapshot = join(host.directory, 'codex-' + session.id.sessionId + '.json');
+  assert.equal(JSON.parse(await readFile(snapshot, 'utf8')).turns[0].artifacts.length, 600);
+  await session.prompt('Another turn');
+  await eventually(() => host.call('get'), model => model.selected.nextOffset !== null || model.selected.turns.length === 2);
+});
+
+test('irrelevant appends leave the published snapshot alone and byte-range replay preserves Unicode offsets', async t => {
+  const host = await setup(t);
+  const session = await host.make('codex');
+  await host.call('start', session.id);
+  const snapshot = join(host.directory, 'codex-' + session.id.sessionId + '.json');
+  const before = await stat(snapshot);
+  await appendFile(session.file, line({ type: 'response_item', payload: { type: 'reasoning', content: '🌲'.repeat(14000) } }));
+  await new Promise(resolve => setTimeout(resolve, 90));
+  assert.equal((await stat(snapshot)).ino, before.ino);
+  await appendFile(session.file, line({ type: 'response_item', payload: {
+    type: 'message', role: 'assistant', content: [{ type: 'output_text', text: '🌻'.repeat(7000) + ' sample' }]
+  } }));
+  await eventually(() => host.call('get'), model => model.selected.turns[0].reply.includes('🌻'));
+  await session.prompt('Next');
+  const model = await eventually(() => host.call('get'), model => model.selected.turns.length === 2);
+  assert.ok(model.selected.turns[0].reply.includes('🌻'));
+});

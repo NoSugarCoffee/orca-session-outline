@@ -3,7 +3,8 @@ import { open, readFile, mkdir, rename, rm } from 'node:fs/promises';
 import { createHash, randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { keyOf, validIdentity, verifySource } from './sources.mjs';
-import { parseTranscript, projectRecord } from './transcript.mjs';
+import { parseTranscript } from './transcript.mjs';
+import { projectRecord } from './record-projection.mjs';
 
 async function readJson(file, fallback) {
   try {
@@ -59,7 +60,7 @@ class RecordRange {
   }
 }
 
-async function readRecords(handle, start, end, provider) {
+async function readRecords(handle, start, end, provider, calls) {
   const cache = [];
   const records = [];
   const buffer = Buffer.alloc(256 * 1024);
@@ -77,7 +78,7 @@ async function readRecords(handle, start, end, provider) {
     for (const line of lines) {
       const length = Buffer.byteLength(line);
       if (line.trim()) {
-        const record = projectRecord(provider, JSON.parse(line));
+        const record = projectRecord(provider, JSON.parse(line), calls);
         records.push(record);
         // Large tool receipts remain available for delayed calls and alternate Claude lineages.
         const large = record && length > 8192 && Buffer.byteLength(JSON.stringify(record)) > 8192;
@@ -229,8 +230,9 @@ export class Tracker {
         throw new Error('Transcript identity changed.');
       }
       // Rebuild the parser context from the source on activation or rotation.
-      const { records, cache, cursor } = await readRecords(handle, append ? prior.cursor : 0, stat.size, task.provider);
-      const memory = { records: append ? prior.records.concat(cache) : cache, inode, cursor, signature,
+      const calls = new Set(append ? prior.calls : []);
+      const { records, cache, cursor } = await readRecords(handle, append ? prior.cursor : 0, stat.size, task.provider, calls);
+      const memory = { records: append ? prior.records.concat(cache) : cache, inode, cursor, signature, calls,
         suffix: await suffix(handle, cursor), revision: prior?.revision };
       if (!append || records.some(Boolean)) {
         const all = [];

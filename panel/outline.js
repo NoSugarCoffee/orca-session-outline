@@ -66,6 +66,9 @@ function source(turn, index, expanded) {
   detail.dataset.turn = turn.id;
   detail.open = expanded.has(turn.id);
   detail.append(element('summary', 'Turn ' + (index + 1)), element('p', turn.prompt));
+  if (turn.omittedArtifactCount) {
+    detail.append(element('p', turn.omittedArtifactCount + ' more artifact links are recorded in the local transcript.'));
+  }
   return detail;
 }
 
