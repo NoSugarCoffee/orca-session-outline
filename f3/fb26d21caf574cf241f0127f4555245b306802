@@ -1,0 +1,20 @@
+src/artifacts.mjs
+  s_de205d0fc2d274::t_3f4acd68cf6dfc 90-94,97-99,101-103,111
+  s_de205d0fc2d274::t_cc79f9ff17ef56 100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "f3fb26d21caf574cf241f0127f4555245b306802",
+  "prompts": {},
+  "sessions": {
+    "s_de205d0fc2d274": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a230cc-c691-7c03-9710-2abac4bf2c16",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
