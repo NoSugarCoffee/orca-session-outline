@@ -1,0 +1,30 @@
+panel/outline.js
+  s_0b17bb9f5dacaf::t_a81436204e6f18 223
+  s_0b17bb9f5dacaf::t_2487a4711700be 11,224,241-244,256,264-266,316-317
+src/tracker.mjs
+  s_0b17bb9f5dacaf::t_966be68cd39a2a 189-190
+tests/tracking.test.mjs
+  s_0b17bb9f5dacaf::t_b8288e79a77f7d 193-211
+src/worker.mjs
+  s_0b17bb9f5dacaf::t_9e34a8e9aa90f1 124-125
+  s_0b17bb9f5dacaf::t_966be68cd39a2a 2,85,99-113,115-121,123,126-129,131-133,135-139,141,143-146,148,153,156-158,160-161,236-238,366,378,385
+  s_0b17bb9f5dacaf::t_2a0022bd118c4d 114,122,130,134,140,142,147,149-152,154-155,159
+tests/panel-refresh.test.mjs
+  s_0b17bb9f5dacaf::t_a514c252004ae8 18,30,35,38-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "513398a64808aa3bb37d2eaada4c380dd1e70086",
+  "prompts": {},
+  "sessions": {
+    "s_0b17bb9f5dacaf": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2361f-1859-7253-9f99-41cb4bb012d1",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
