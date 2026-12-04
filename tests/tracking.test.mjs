@@ -190,6 +190,25 @@ test('a partial final line and a replaced transcript never inject a foreign snap
   assert.equal(await readFile(snapshot, 'utf8'), saved);
 });
 
+test('tracking follows writes to a replacement transcript before the fallback poll', async t => {
+  const host = await setup(t, undefined, 60_000);
+  const session = await host.make('codex');
+  await host.call('start', session.id);
+  const replacement = session.file + '.new';
+  await writeFile(replacement, (await readFile(session.file, 'utf8')) + line({
+    type: 'event_msg', payload: {type: 'task_complete', last_agent_message: 'Saved before rotation'}
+  }));
+  let before = host.notifications();
+  await rename(replacement, session.file);
+  await eventually(host.notifications, count => count > before);
+  assert.equal((await host.call('get')).selected.turns[0].reply, 'Saved before rotation');
+
+  before = host.notifications();
+  await session.prompt('Continue after rotation');
+  await eventually(host.notifications, count => count > before);
+  assert.equal((await host.call('get')).selected.turns.at(-1).prompt, 'Continue after rotation');
+});
+
 test('opening a local file requires its turn receipt and resolves inside the workspace', async t => {
   const host = await setup(t);
   const session = await host.make('codex');

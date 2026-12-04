@@ -15,6 +15,7 @@ async function openPanel() {
   const events = new Map();
   const on = (name, callback) => events.set(name, callback);
   const requests = [];
+  const document = Object.assign(new EventTarget(), {querySelector: node, hidden: false});
   const host = {
     on,
     host: {call: async () => ({value: false})},
@@ -26,13 +27,32 @@ async function openPanel() {
   };
   runInNewContext(script, {
     window: {orca: host},
-    document: {querySelector: node, addEventListener() {}},
+    document,
     Option: class {}, ResizeObserver: class {observe() {}},
     setTimeout() {} // Hold the fallback poll so only a delivered change can refresh the panel.
   });
   await settle();
-  return {node, events, requests};
+  return {node, events, requests, document};
 }
+
+test('holds a pending change while hidden and refreshes when the panel is visible', async () => {
+  const {document, events, requests, node} = await openPanel();
+  const changed = events.get('outline.changed');
+  changed();
+  document.hidden = true;
+  document.dispatchEvent(new Event('visibilitychange'));
+  reply(requests[0], 'Before the update');
+  await settle();
+  changed();
+  assert.equal(requests.length, 1, 'a hidden preview should stay idle');
+  document.hidden = false;
+  document.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(requests.length, 2);
+  reply(requests[1], 'Latest update');
+  await settle();
+  assert.equal(node('#notice').textContent, 'Latest update');
+  assert.equal(requests.length, 2);
+});
 
 function reply(request, message) {
   request.resolve({sessions: [], selected: null, message});

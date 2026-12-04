@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { watch } from 'node:fs';
 import { realpath, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
@@ -81,6 +82,7 @@ export async function createWorker(orca, options = {}) {
   let active = true;
   let timer;
   let settings;
+  const watches = new Map();
   async function readSettings() {
     const values = await orca.settings?.get() ?? {};
     return {endpoint: values.localModelEndpoint?.trim() || '', model: values.localModel?.trim() || ''};
@@ -92,6 +94,69 @@ export async function createWorker(orca, options = {}) {
       if (active && tracker.tasks.get(key)?.tracked) await analysis.update(key, snapshot, settings);
       pendingSnapshots.delete(key);
     }
+  }
+
+  async function refreshPreview() {
+    try {
+      const update = await tracker.readChanges(preview, preview.memory);
+      if (!update) return false;
+      preview.memory = update.memory;
+      if (!update.snapshot) return false;
+      preview.snapshot = update.snapshot;
+      preview.graph = null;
+      return true;
+    } catch (error) {
+      preview = null;
+      throw error;
+    }
+  }
+
+  function watchTranscript(task, inode) {
+    let watcher;
+    let queued = false;
+    function enqueue() {
+      if (queued) return;
+      queued = true;
+      void tracker.run(async () => {
+        queued = false;
+        if (!active || watches.get(task)?.watcher !== watcher) return;
+        if (task === preview) {
+          const updated = await refreshPreview().catch(() => false);
+          if (updated || !preview) changed();
+        } else {
+          await tracker.catchUp([task]);
+          await flushSnapshots();
+        }
+        syncWatches();
+      }).catch(() => {});
+    }
+    try {
+      watcher = watch(task.file, { persistent: false }, enqueue);
+    } catch {
+      return; // The periodic scan also retries unavailable watches.
+    }
+    watcher.on('error', () => watcher.close());
+    watcher.on('close', () => {
+      if (watches.get(task)?.watcher === watcher) watches.delete(task);
+    });
+    watches.set(task, { watcher, inode });
+    enqueue(); // Cover writes between the last read and installing the watch.
+  }
+
+  function syncWatches() {
+    const wanted = new Map();
+    if (active) {
+      for (const [key, task] of tracker.tasks) {
+        if (task.tracked) wanted.set(task, tracker.memory.get(key)?.inode);
+      }
+      if (preview) wanted.set(preview, preview.memory?.inode);
+    }
+    for (const [task, { watcher, inode }] of watches) {
+      if (wanted.has(task) && wanted.get(task) === inode) continue;
+      watches.delete(task);
+      watcher.close();
+    }
+    for (const [task, inode] of wanted) if (!watches.has(task) && inode) watchTranscript(task, inode);
   }
 
   const settingsListener = orca.settings?.onDidChange(() => {
@@ -168,21 +233,9 @@ export async function createWorker(orca, options = {}) {
       const file = await index.resolve(candidate, workspace.path);
       preview = { ...candidate, workspaceId: workspace.id, workspacePath: workspace.path, file };
     }
-    try {
-      const update = await tracker.readChanges(preview, preview.memory);
-      if (update) {
-        preview.memory = update.memory;
-        if (update.snapshot) {
-          preview.snapshot = update.snapshot;
-          preview.graph = null;
-        }
-      }
-      preview.lastRead = Date.now();
-      return preview.snapshot;
-    } catch (error) {
-      preview = null;
-      throw error;
-    }
+    await refreshPreview();
+    preview.lastRead = Date.now();
+    return preview.snapshot;
   }
 
   function graphFor(candidate, snapshot, task) {
@@ -310,6 +363,7 @@ export async function createWorker(orca, options = {}) {
       await tracker.run(async () => {
         if (preview && Date.now() - preview.lastRead >= previewIdleMs) preview = null;
         await tracker.catchUp();
+        syncWatches();
         await flushSnapshots();
       });
     } finally {
@@ -321,13 +375,14 @@ export async function createWorker(orca, options = {}) {
   }
 
   for (const name of ['get', 'select', 'bind', 'start', 'stop', 'page', 'graphPage', 'turn', 'openFile']) {
-    orca.panels.handle('outline.' + name, input => tracker.run(() => action(name, input)));
+    orca.panels.handle('outline.' + name, input => tracker.run(() => action(name, input).finally(syncWatches)));
   }
   orca.commands.register('outline.status', statusText);
   await status();
   void tick();
   return async () => {
     active = false;
+    syncWatches();
     settingsListener?.dispose();
     analysis.close();
     clearTimeout(timer);
