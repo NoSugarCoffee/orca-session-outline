@@ -1,0 +1,30 @@
+tests/panel-refresh.test.mjs
+  s_0b17bb9f5dacaf::t_8be0d3e1b039c4 1-67
+tests/tracking.test.mjs
+  s_0b17bb9f5dacaf::t_2625655b8aad7a 12,22,30-32,47,75,97-121
+  s_aa5d89640e86de::t_9518b8954f27b5 122-123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.4.54-trip",
+  "base_commit_sha": "606aad2c511085fad0e77614fe41f0fe8a6b19ed",
+  "prompts": {},
+  "sessions": {
+    "s_0b17bb9f5dacaf": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2361f-1859-7253-9f99-41cb4bb012d1",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    },
+    "s_aa5d89640e86de": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "71682bde-04af-47a8-b8bf-dd64a55dd342",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "NoSugarCoffee <25247325+NoSugarCoffee@users.noreply.github.com>"
+    }
+  }
+}
