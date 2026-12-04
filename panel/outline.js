@@ -8,6 +8,7 @@ let view;
 let version = 0;
 let busy = false;
 let reading = false;
+let changePending = false;
 let workspaceId;
 let initialized = false;
 let preferenceWrite = Promise.resolve();
@@ -219,7 +220,8 @@ async function completeView(next, request) {
 }
 
 async function refresh() {
-  if (!host || !initialized || busy || reading) return;
+  if (!host || !initialized || document.hidden || busy || reading) return;
+  changePending = false;
   reading = true;
   const request = version;
   try {
@@ -236,7 +238,10 @@ async function refresh() {
       notice.textContent = error.message || 'Could not read this workspace.';
     }
   }
-  finally { reading = false; if (request !== version && !busy) void refresh(); }
+  finally {
+    reading = false;
+    if (request !== version || changePending) void refresh();
+  }
 }
 
 async function act(name, input) {
@@ -248,7 +253,7 @@ async function act(name, input) {
     const next = await completeView(await host.plugin.request(name, input), request);
     busy = false;
     follow.disabled = false;
-    if (request !== version) { void refresh(); return; }
+    if (request !== version) return;
     fingerprint = '';
     render(next);
   } catch (error) {
@@ -256,7 +261,9 @@ async function act(name, input) {
     follow.disabled = false;
     sessions.disabled = !view?.sessions?.length;
     track.disabled = false;
-    notice.textContent = error.message || 'The session action failed.';
+    if (request === version) notice.textContent = error.message || 'The session action failed.';
+  } finally {
+    if (request !== version || changePending) void refresh();
   }
 }
 
@@ -306,7 +313,10 @@ if (host) {
     }
     void refresh();
   });
-  host.plugin.on('outline.changed', () => { void refresh(); });
+  host.plugin.on('outline.changed', () => {
+    changePending = true;
+    void refresh();
+  });
   async function initialize() {
     const stored = await host.host.call('storage.get', {key: 'follow-current-tab'}).catch(() => ({}));
     follow.checked = stored?.value === true;

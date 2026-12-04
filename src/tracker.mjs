@@ -186,8 +186,8 @@ export class Tracker {
     this.errors.delete(key);
   }
 
-  async catchUp() {
-    for (const task of this.tasks.values()) {
+  async catchUp(tasks = this.tasks.values()) {
+    for (const task of tasks) {
       if (!task.tracked) continue;
       const key = keyOf(task);
       try {

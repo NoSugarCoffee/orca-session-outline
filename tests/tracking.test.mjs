@@ -9,7 +9,7 @@ import { localModel } from './support/local-model.mjs';
 
 const line = record => JSON.stringify(record) + '\n';
 
-async function setup(t, settings) {
+async function setup(t, settings, pollInterval = 15) {
   const base = await mkdtemp(join(tmpdir(), 'session-outline-test-'));
   const workspace = { id: 'w1', path: join(base, 'workspace'), hostId: 'local' };
   const other = { id: 'w2', path: join(base, 'other'), hostId: 'local' };
@@ -19,6 +19,7 @@ async function setup(t, settings) {
   await Promise.all([workspace.path, other.path, codexDir, claudeDir].map(dir => mkdir(dir, { recursive: true })));
   const directory = join(base, 'state');
   const handlers = new Map();
+  let notifications = 0;
   const allowedCalls = [];
   const history = [];
   let focus = workspace;
@@ -26,7 +27,9 @@ async function setup(t, settings) {
   let worker;
   const api = {
     settings,
-    panels: { handle: (name, handle) => handlers.set(name, handle), post() {} },
+    panels: { handle: (name, handle) => handlers.set(name, handle), post(name) {
+      if (name === 'outline.changed') notifications++;
+    } },
     commands: { register() {} },
     host: { async call(name, args) {
       allowedCalls.push(name);
@@ -41,7 +44,7 @@ async function setup(t, settings) {
       }
     } }
   };
-  async function activate() { worker = await createWorker(api, { directory, roots, pollInterval: 15, readFocusedSession: async () => focusedSession }); }
+  async function activate() { worker = await createWorker(api, { directory, roots, pollInterval, readFocusedSession: async () => focusedSession }); }
   await activate();
   t.after(async () => { await worker(); await rm(base, { recursive: true, force: true }); });
   async function make(provider, owner = workspace, listed = true) {
@@ -69,6 +72,7 @@ async function setup(t, settings) {
   }
   return {
     make, roots, directory, workspace, other, allowedCalls,
+    notifications: () => notifications,
     call: async (method, args = {}) => {
       const reply = await handlers.get('outline.' + method)(args);
       assert.deepEqual(reply, JSON.parse(JSON.stringify(reply)), 'Orca panel replies must be JSON values');
@@ -88,6 +92,33 @@ async function eventually(getValue, predicate) {
     await new Promise(resolve => setTimeout(resolve, 15));
   } while (Date.now() < deadline);
   assert.fail('Timed out waiting for the tracked snapshot');
+}
+
+for (const follow of [false, true]) {
+  test((follow ? 'preview' : 'tracking') + ' notifies the panel of a new prompt and a later artifact before polling', async t => {
+    const host = await setup(t, undefined, 60_000);
+    const session = await host.make('codex');
+    host.focusSession(session.id);
+    if (follow) await host.call('get', {follow});
+    else await host.call('start', session.id);
+
+    let before = host.notifications();
+    await session.prompt('By the way, write an appendix');
+    await eventually(host.notifications, count => count > before);
+    const prompt = (await host.call('get', {follow})).selected;
+    assert.equal(prompt.turns.at(-1).prompt, 'By the way, write an appendix');
+    assert.equal(prompt.graph.milestones.at(-1).kind, 'branch');
+
+    before = host.notifications();
+    await appendFile(session.file, line({type: 'event_msg', payload: {
+      type: 'patch_apply_end', success: true, changes: {'appendix.md': {type: 'add'}}
+    }}));
+    await eventually(host.notifications, count => count > before);
+    const receipt = (await host.call('get', {follow})).selected;
+    assert.equal(receipt.turns.at(-1).artifacts[0].path, 'appendix.md');
+    assert.equal(receipt.graph.milestones.at(-1).artifactRefs.length, 1);
+    if (follow) await assert.rejects(stat(join(host.directory, 'tasks.json')), {code: 'ENOENT'});
+  });
 }
 
 for (const provider of ['codex', 'claude']) {
@@ -157,6 +188,25 @@ test('a partial final line and a replaced transcript never inject a foreign snap
   await rename(wrong, session.file);
   await eventually(() => host.call('get'), model => Boolean(model.selected.error));
   assert.equal(await readFile(snapshot, 'utf8'), saved);
+});
+
+test('tracking follows writes to a replacement transcript before the fallback poll', async t => {
+  const host = await setup(t, undefined, 60_000);
+  const session = await host.make('codex');
+  await host.call('start', session.id);
+  const replacement = session.file + '.new';
+  await writeFile(replacement, (await readFile(session.file, 'utf8')) + line({
+    type: 'event_msg', payload: {type: 'task_complete', last_agent_message: 'Saved before rotation'}
+  }));
+  let before = host.notifications();
+  await rename(replacement, session.file);
+  await eventually(host.notifications, count => count > before);
+  assert.equal((await host.call('get')).selected.turns[0].reply, 'Saved before rotation');
+
+  before = host.notifications();
+  await session.prompt('Continue after rotation');
+  await eventually(host.notifications, count => count > before);
+  assert.equal((await host.call('get')).selected.turns.at(-1).prompt, 'Continue after rotation');
 });
 
 test('opening a local file requires its turn receipt and resolves inside the workspace', async t => {
